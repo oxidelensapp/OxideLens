@@ -18,11 +18,11 @@
 - [x] Cargo workspace: `oxidelens-core`, `oxidelens-kube`, `oxidelens-app`, `apps/desktop`
 - [x] Tauri-шелл: запускается, загружает рендерер, отдаёт типизированные команды
 - [x] Поиск kubeconfig (`$KUBECONFIG`, `~/.kube/config`) и список контекстов
-- [ ] Жизненный цикл connect/disconnect с типизированным состоянием
-- [ ] Список namespace'ов и pod'ов по namespace
+- [x] Жизненный цикл connect/disconnect с типизированным состоянием
+- [x] Список namespace'ов и pod'ов по namespace
 - [ ] Стриминг логов pod'а с отменой
 - [ ] Read-only просмотр YAML ресурса
-- [ ] Временный UI-шелл: sidebar с контекстами, cluster frame, таблица ресурсов
+- [x] Временный UI-шелл: sidebar с контекстами, cluster frame, таблица ресурсов
 - [ ] Юнит/интеграционные тесты на фикстурах; `fmt`, `clippy -D warnings`, `cargo test` зелёные
 
 Критерий выхода: приложение запускается против реального кластера, показывает namespace'ы и

@@ -16,11 +16,11 @@ parity matrix is updated.
 - [x] Cargo workspace: `oxidelens-core`, `oxidelens-kube`, `oxidelens-app`, `apps/desktop`
 - [x] Tauri shell that starts, loads the renderer, and exposes typed commands
 - [x] Kubeconfig discovery (`$KUBECONFIG`, `~/.kube/config`) and context listing
-- [ ] Connect/disconnect lifecycle with typed connection state
-- [ ] Namespace listing, pod listing per namespace
+- [x] Connect/disconnect lifecycle with typed connection state
+- [x] Namespace listing, pod listing per namespace
 - [ ] Pod log streaming with cancellation
 - [ ] Read-only YAML view of a resource
-- [ ] Interim UI shell: sidebar with contexts, cluster frame, resource table
+- [x] Interim UI shell: sidebar with contexts, cluster frame, resource table
 - [ ] Unit/integration tests with fixtures; `fmt`, `clippy -D warnings`, `cargo test` green
 
 Exit criteria: launch the app against a real cluster, browse namespaces/pods, open logs and a

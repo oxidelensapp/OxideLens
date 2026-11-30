@@ -39,10 +39,10 @@ the easiest to test and must stay dependency-light.
 
 Key ports (grow over time):
 
-- `KubeconfigSource` — discover kubeconfig paths and parse contexts.
-- `ClusterConnector` — establish and verify a connection for a context.
-- `NamespaceReader` / `PodReader` — query resources for a connected cluster.
-- `LogStream` — open a cancellable log stream.
+- `KubeconfigLoader` — discover kubeconfig paths and parse contexts.
+- `ClusterConnector` — establish a connection and return a `ClusterApi` handle.
+- `ClusterApi` — server version and resource queries for a connected cluster.
+- `LogStream` — open a cancellable log stream (planned).
 
 ### `oxidelens-kube`
 
