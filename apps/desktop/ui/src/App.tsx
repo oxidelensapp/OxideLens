@@ -1,12 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { isTauriRuntime, listClusters } from "./api";
-import { isIpcError, type ClusterCandidate } from "./types";
+import {
+  connectCluster,
+  disconnectCluster,
+  isTauriRuntime,
+  listClusters,
+  listConnections,
+  listNamespaces,
+  listPods,
+} from "./api";
+import {
+  isIpcError,
+  type ClusterCandidate,
+  type ConnectionSnapshot,
+  type NamespaceSummary,
+  type PodSummary,
+} from "./types";
 
 type LoadState =
   | { status: "loading" }
   | { status: "ready"; clusters: ClusterCandidate[] }
   | { status: "error"; message: string };
+
+type AsyncState = "idle" | "loading" | "ready" | "error";
 
 function errorMessage(error: unknown): string {
   if (isIpcError(error)) {
@@ -24,6 +40,10 @@ function initials(value: string): string {
   const trimmed = value.trim();
 
   return trimmed.length === 0 ? "?" : trimmed.slice(0, 2).toUpperCase();
+}
+
+function phaseClass(phase: string): string {
+  return `phase phase-${phase.toLowerCase()}`;
 }
 
 function RefreshIcon({ spinning }: { spinning: boolean }) {
@@ -67,6 +87,17 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [connections, setConnections] = useState<Record<string, ConnectionSnapshot>>({});
+  const [connectingId, setConnectingId] = useState<string | null>(null);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
+
+  const [namespaces, setNamespaces] = useState<NamespaceSummary[]>([]);
+  const [namespacesState, setNamespacesState] = useState<AsyncState>("idle");
+  const [selectedNamespace, setSelectedNamespace] = useState<string | null>(null);
+  const [pods, setPods] = useState<PodSummary[]>([]);
+  const [podsState, setPodsState] = useState<AsyncState>("idle");
+  const [podsError, setPodsError] = useState<string | null>(null);
+  const [podsReloadToken, setPodsReloadToken] = useState(0);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -82,8 +113,17 @@ export default function App() {
     }
 
     try {
-      const clusters = await listClusters();
+      const [clusters, liveConnections] = await Promise.all([
+        listClusters(),
+        listConnections(),
+      ]);
+
       setState({ status: "ready", clusters });
+      setConnections(
+        Object.fromEntries(
+          liveConnections.map((connection) => [connection.cluster.id, connection]),
+        ),
+      );
       setSelectedId((current) =>
         current && clusters.some((cluster) => cluster.id === current)
           ? current
@@ -101,6 +141,8 @@ export default function App() {
   }, [refresh]);
 
   const clusters = state.status === "ready" ? state.clusters : [];
+  const selected = clusters.find((cluster) => cluster.id === selectedId) ?? null;
+  const selectedConnection = selectedId ? connections[selectedId] : undefined;
 
   const visibleClusters = useMemo(() => {
     const query = filter.trim().toLowerCase();
@@ -117,7 +159,124 @@ export default function App() {
     );
   }, [clusters, filter]);
 
-  const selected = clusters.find((cluster) => cluster.id === selectedId) ?? null;
+  useEffect(() => {
+    if (!selectedId || !selectedConnection) {
+      setNamespaces([]);
+      setNamespacesState("idle");
+      setSelectedNamespace(null);
+      setPods([]);
+      setPodsState("idle");
+      return;
+    }
+
+    let cancelled = false;
+    setNamespacesState("loading");
+    setConnectionError(null);
+
+    listNamespaces(selectedId)
+      .then((items) => {
+        if (cancelled) {
+          return;
+        }
+
+        setNamespaces(items);
+        setNamespacesState("ready");
+        setSelectedNamespace((current) =>
+          current && items.some((namespace) => namespace.name === current)
+            ? current
+            : (items[0]?.name ?? null),
+        );
+      })
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return;
+        }
+
+        setNamespacesState("error");
+        setNamespaces([]);
+        setConnectionError(errorMessage(error));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, selectedConnection, podsReloadToken]);
+
+  useEffect(() => {
+    if (!selectedId || !selectedNamespace || !selectedConnection) {
+      setPods([]);
+      setPodsState("idle");
+      return;
+    }
+
+    let cancelled = false;
+    setPodsState("loading");
+    setPodsError(null);
+
+    listPods(selectedId, selectedNamespace)
+      .then((items) => {
+        if (cancelled) {
+          return;
+        }
+
+        setPods(items);
+        setPodsState("ready");
+      })
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return;
+        }
+
+        setPods([]);
+        setPodsState("error");
+        setPodsError(errorMessage(error));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, selectedNamespace, selectedConnection, podsReloadToken]);
+
+  async function handleConnect(cluster: ClusterCandidate) {
+    setConnectingId(cluster.id);
+    setConnectionError(null);
+
+    try {
+      const snapshot = await connectCluster(cluster.id);
+      setConnections((current) => ({ ...current, [cluster.id]: snapshot }));
+    } catch (error) {
+      setConnectionError(errorMessage(error));
+    } finally {
+      setConnectingId(null);
+    }
+  }
+
+  async function handleDisconnect(cluster: ClusterCandidate) {
+    try {
+      await disconnectCluster(cluster.id);
+      setConnections((current) => {
+        const next = { ...current };
+
+        delete next[cluster.id];
+
+        return next;
+      });
+    } catch (error) {
+      setConnectionError(errorMessage(error));
+    }
+  }
+
+  function handleSelect(cluster: ClusterCandidate) {
+    if (cluster.id !== selectedId) {
+      setSelectedNamespace(null);
+      setPods([]);
+      setConnectionError(null);
+    }
+
+    setSelectedId(cluster.id);
+  }
+
+  const connectedCount = Object.keys(connections).length;
 
   return (
     <div className="app">
@@ -144,7 +303,10 @@ export default function App() {
           <div className="sidebar-header">
             <div>
               <h2>Clusters</h2>
-              <p>{clusters.length} context{clusters.length === 1 ? "" : "s"}</p>
+              <p>
+                {clusters.length} context{clusters.length === 1 ? "" : "s"} ·{" "}
+                {connectedCount} connected
+              </p>
             </div>
             <button
               type="button"
@@ -188,26 +350,33 @@ export default function App() {
               </p>
             )}
 
-            {visibleClusters.map((cluster) => (
-              <button
-                key={cluster.id}
-                type="button"
-                role="option"
-                aria-selected={cluster.id === selectedId}
-                className={
-                  cluster.id === selectedId ? "cluster-item selected" : "cluster-item"
-                }
-                onClick={() => setSelectedId(cluster.id)}
-              >
-                <span className="cluster-avatar">{initials(cluster.contextName)}</span>
-                <span className="cluster-text">
-                  <span className="cluster-name">{cluster.contextName}</span>
-                  <span className="cluster-sub">
-                    {cluster.namespace ?? "default"} · {cluster.clusterName}
+            {visibleClusters.map((cluster) => {
+              const connected = connections[cluster.id] !== undefined;
+
+              return (
+                <button
+                  key={cluster.id}
+                  type="button"
+                  role="option"
+                  aria-selected={cluster.id === selectedId}
+                  className={
+                    cluster.id === selectedId ? "cluster-item selected" : "cluster-item"
+                  }
+                  onClick={() => handleSelect(cluster)}
+                >
+                  <span className="cluster-avatar">{initials(cluster.contextName)}</span>
+                  <span className="cluster-text">
+                    <span className="cluster-name">
+                      {cluster.contextName}
+                      {connected && <span className="connected-dot" title="Connected" />}
+                    </span>
+                    <span className="cluster-sub">
+                      {cluster.namespace ?? "default"} · {cluster.clusterName}
+                    </span>
                   </span>
-                </span>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         </aside>
 
@@ -220,8 +389,48 @@ export default function App() {
                   <h1>{selected.contextName}</h1>
                   <p>{selected.server ?? "server address is not declared in the kubeconfig"}</p>
                 </div>
-                <span className="badge">disconnected</span>
+                {selectedConnection ? (
+                  <span className="badge connected">
+                    connected · {selectedConnection.serverVersion}
+                  </span>
+                ) : (
+                  <span className="badge">disconnected</span>
+                )}
               </div>
+
+              <div className="actions">
+                {selectedConnection ? (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => void handleDisconnect(selected)}
+                  >
+                    Disconnect
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="button primary"
+                    disabled={connectingId === selected.id}
+                    onClick={() => void handleConnect(selected)}
+                  >
+                    {connectingId === selected.id ? "Connecting…" : "Connect"}
+                  </button>
+                )}
+                {selectedConnection && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    title="Reload namespaces and pods"
+                    aria-label="Reload namespaces and pods"
+                    onClick={() => setPodsReloadToken((token) => token + 1)}
+                  >
+                    <RefreshIcon spinning={namespacesState === "loading" || podsState === "loading"} />
+                  </button>
+                )}
+              </div>
+
+              {connectionError && <div className="error-banner">{connectionError}</div>}
 
               <dl className="facts">
                 <div>
@@ -244,11 +453,82 @@ export default function App() {
                 </div>
               </dl>
 
-              <p className="next-step">
-                Connection lifecycle, namespaces, pods, logs, and manifests land in the next
-                vertical slice. This panel already reads real kubeconfig data through the Rust
-                core.
-              </p>
+              {!selectedConnection ? (
+                <p className="next-step">
+                  Credentials stay in the Rust core. Connect to list namespaces and read pods;
+                  log streaming and manifest editing are the next slices.
+                </p>
+              ) : (
+                <section className="resources">
+                  <div className="resources-toolbar">
+                    <h2>Pods</h2>
+                    {namespacesState === "ready" && namespaces.length > 0 && (
+                      <label className="namespace-picker">
+                        <span>Namespace</span>
+                        <select
+                          value={selectedNamespace ?? ""}
+                          onChange={(event) => setSelectedNamespace(event.target.value)}
+                        >
+                          {namespaces.map((namespace) => (
+                            <option key={namespace.name} value={namespace.name}>
+                              {namespace.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+
+                  {namespacesState === "loading" && (
+                    <p className="sidebar-note">Loading namespaces…</p>
+                  )}
+
+                  {namespacesState === "ready" && namespaces.length === 0 && (
+                    <p className="sidebar-note">No namespaces are visible to this user.</p>
+                  )}
+
+                  {podsState === "loading" && <p className="sidebar-note">Loading pods…</p>}
+
+                  {podsState === "error" && <div className="error-banner">{podsError}</div>}
+
+                  {podsState === "ready" && pods.length === 0 && (
+                    <p className="sidebar-note">
+                      No pods in {selectedNamespace ?? "this namespace"}.
+                    </p>
+                  )}
+
+                  {podsState === "ready" && pods.length > 0 && (
+                    <div className="table-wrap">
+                      <table className="resource-table">
+                        <thead>
+                          <tr>
+                            <th>Name</th>
+                            <th>Ready</th>
+                            <th>Status</th>
+                            <th>Restarts</th>
+                            <th>Node</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pods.map((pod) => (
+                            <tr key={`${pod.namespace}/${pod.name}`}>
+                              <td className="mono strong">{pod.name}</td>
+                              <td>
+                                {pod.readyContainers}/{pod.totalContainers}
+                              </td>
+                              <td>
+                                <span className={phaseClass(pod.phase)}>{pod.phase}</span>
+                              </td>
+                              <td>{pod.restarts}</td>
+                              <td className="muted">{pod.node ?? "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+              )}
             </section>
           ) : (
             <section className="empty">
@@ -267,7 +547,10 @@ export default function App() {
 
       <footer className="statusbar">
         <span>kube-rs · Tauri</span>
-        <span>{state.status === "ready" ? `${clusters.length} contexts` : "…"}</span>
+        <span>
+          {state.status === "ready" ? `${clusters.length} contexts` : "…"} ·{" "}
+          {connectedCount === 1 ? "1 connection" : `${connectedCount} connections`}
+        </span>
       </footer>
     </div>
   );

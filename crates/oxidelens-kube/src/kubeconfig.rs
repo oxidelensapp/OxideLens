@@ -58,7 +58,7 @@ impl KubeconfigLoader for KubeconfigDiscovery {
     }
 }
 
-fn resolve_kubeconfig_paths(
+pub(crate) fn resolve_kubeconfig_paths(
     kubeconfig: Option<std::ffi::OsString>,
     home: Option<PathBuf>,
 ) -> Vec<PathBuf> {

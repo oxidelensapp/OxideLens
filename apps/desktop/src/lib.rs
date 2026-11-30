@@ -13,7 +13,7 @@ mod state;
 use std::sync::Arc;
 
 use oxidelens_app::ClusterService;
-use oxidelens_kube::KubeconfigDiscovery;
+use oxidelens_kube::{KubeClusterConnector, KubeconfigDiscovery};
 
 pub use state::AppState;
 
@@ -22,13 +22,21 @@ pub fn run() {
     init_tracing();
 
     let loader = Arc::new(KubeconfigDiscovery::from_env());
+    let connector = Arc::new(KubeClusterConnector::from_env());
     let state = AppState {
-        clusters: Arc::new(ClusterService::new(loader)),
+        clusters: Arc::new(ClusterService::new(loader, connector)),
     };
 
     let result = tauri::Builder::default()
         .manage(state)
-        .invoke_handler(tauri::generate_handler![commands::list_clusters])
+        .invoke_handler(tauri::generate_handler![
+            commands::list_clusters,
+            commands::connect_cluster,
+            commands::disconnect_cluster,
+            commands::list_connections,
+            commands::list_namespaces,
+            commands::list_pods
+        ])
         .run(tauri::generate_context!());
 
     if let Err(error) = result {
