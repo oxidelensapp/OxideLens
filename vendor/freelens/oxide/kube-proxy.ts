@@ -1,0 +1,331 @@
+// Kubernetes API transport for the webview.
+//
+// The renderer's `KubeJsonApi` requests `https://<origin>/api-kube/…` and
+// expects a local proxy in the main process to route it to the cluster. Electron
+// achieved that with `freelens-proxy` and Chromium host-resolver rules; a
+// webview has neither. Instead, `installKubeProxy` replaces `globalThis.fetch`
+// and turns those requests into Tauri commands, so the Rust core keeps the
+// credentials and the only traffic that leaves the renderer is IPC.
+//
+// Everything that is not under `/api-kube/` goes to the original `fetch`,
+// including asset loads and the temporary filesystem endpoints.
+
+import { getClusterIdFromHost } from "./cluster-frame-url";
+import { invokeCommand } from "./tauri-api";
+
+/** Prefix the renderer's Kubernetes client puts in front of API paths. */
+const API_PREFIX = "/api-kube/";
+
+interface ProxyResponse {
+  status: number;
+  contentType?: string | null;
+  body: string;
+}
+
+interface WatchMessage {
+  type: "chunk" | "end";
+  data?: string;
+  error?: string | null;
+}
+
+interface ChannelLike<T> {
+  onmessage: ((message: T) => void) | null;
+}
+
+type ChannelConstructor = new <T>() => ChannelLike<T>;
+
+const nativeFetch = globalThis.fetch.bind(globalThis);
+
+/** Installs the proxy in place of the browser's `fetch`. */
+export function installKubeProxy(): void {
+  globalThis.fetch = kubeFetch as typeof globalThis.fetch;
+}
+
+async function kubeFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const request = describeRequest(input, init);
+
+  if (request === undefined) {
+    return nativeFetch(input as RequestInfo, init);
+  }
+
+  const clusterId = getClusterIdFromHost(location.host);
+
+  if (!clusterId) {
+    return statusResponse(
+      400,
+      "OxideLens received a Kubernetes request from a frame that is not bound to a cluster.",
+    );
+  }
+
+  if (request.watch) {
+    return watchResponse(clusterId, request.path, init?.signal);
+  }
+
+  const response = await invokeCommand<ProxyResponse>("freelens_kube_request", {
+    clusterId,
+    method: request.method,
+    path: request.path,
+    body: request.body ?? null,
+    contentType: request.contentType ?? null,
+  });
+
+  return new Response(response.body, {
+    status: response.status,
+    headers: { "content-type": response.contentType ?? "application/json" },
+  });
+}
+
+interface DescribedRequest {
+  method: string;
+  /** Path and query relative to the API server root. */
+  path: string;
+  body?: string;
+  contentType?: string;
+  watch: boolean;
+}
+
+/**
+ * Returns the proxy description for a Kubernetes request, or `undefined` when
+ * the URL belongs to something else.
+ */
+function describeRequest(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): DescribedRequest | undefined {
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+
+  let parsed: URL;
+
+  try {
+    parsed = new URL(url, location.href);
+  } catch {
+    return undefined;
+  }
+
+  if (!parsed.pathname.startsWith(API_PREFIX)) {
+    return undefined;
+  }
+
+  const method = (
+    init?.method ??
+    (typeof input === "object" && "method" in input ? input.method : "GET")
+  ).toUpperCase();
+
+  return {
+    method,
+    path: `${parsed.pathname.slice("/api-kube".length)}${parsed.search}`,
+    body: readBody(init?.body),
+    contentType: readContentType(init?.headers),
+    watch: isWatch(parsed.searchParams),
+  };
+}
+
+function readBody(body: RequestInit["body"]): string | undefined {
+  if (body === undefined || body === null) {
+    return undefined;
+  }
+
+  if (typeof body === "string") {
+    return body;
+  }
+
+  if (body instanceof Uint8Array) {
+    return new TextDecoder().decode(body);
+  }
+
+  if (body instanceof ArrayBuffer) {
+    return new TextDecoder().decode(new Uint8Array(body));
+  }
+
+  // Freelens serialises every request body to JSON before calling `fetch`.
+  return String(body);
+}
+
+function readContentType(headers: HeadersInit | undefined): string | undefined {
+  if (!headers) {
+    return undefined;
+  }
+
+  if (headers instanceof Headers) {
+    return headers.get("content-type") ?? undefined;
+  }
+
+  const entries = Array.isArray(headers)
+    ? headers
+    : Object.entries(headers as Record<string, string>);
+
+  for (const [name, value] of entries) {
+    if (String(name).toLowerCase() === "content-type") {
+      return String(value);
+    }
+  }
+
+  return undefined;
+}
+
+function isWatch(params: URLSearchParams): boolean {
+  const watch = params.get("watch");
+
+  return watch !== null && watch !== "" && watch !== "0" && watch !== "false";
+}
+
+/**
+ * Serves a watch from a Rust stream.
+ *
+ * The status is known as soon as the API server answers; the body arrives as
+ * base64 chunks over a channel. Chunks that arrive before the `ReadableStream`
+ * exists are buffered, because the command can emit before `invoke` resolves.
+ */
+async function watchResponse(
+  clusterId: string,
+  path: string,
+  signal: AbortSignal | null | undefined,
+): Promise<Response> {
+  const Channel = channelConstructor();
+
+  if (!Channel) {
+    return statusResponse(
+      500,
+      "OxideLens cannot stream Kubernetes watches: the Tauri channel API is unavailable.",
+    );
+  }
+
+  const watchId = `watch-${crypto.randomUUID()}`;
+  const channel = new Channel<WatchMessage>();
+  const pending: Uint8Array[] = [];
+  let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let settled = false;
+  let failure: string | null = null;
+
+  const finish = (error: string | null) => {
+    if (settled) {
+      return;
+    }
+
+    settled = true;
+    failure = error;
+    signal?.removeEventListener("abort", onAbort);
+
+    if (!controller) {
+      return;
+    }
+
+    if (error) {
+      controller.error(new Error(error));
+    } else {
+      controller.close();
+    }
+  };
+
+  channel.onmessage = (message) => {
+    if (message.type === "chunk" && typeof message.data === "string") {
+      const chunk = decodeBase64(message.data);
+
+      if (controller && !settled) {
+        controller.enqueue(chunk);
+      } else {
+        pending.push(chunk);
+      }
+
+      return;
+    }
+
+    if (message.type === "end") {
+      finish(message.error ?? null);
+    }
+  };
+
+  const stop = () => {
+    void invokeCommand("freelens_kube_watch_cancel", { watchId }).catch(() => undefined);
+  };
+
+  let aborted = false;
+  const onAbort = () => {
+    aborted = true;
+    stop();
+    finish("The Kubernetes watch was aborted.");
+  };
+
+  signal?.addEventListener("abort", onAbort, { once: true });
+
+  const status = await invokeCommand<number>("freelens_kube_watch", {
+    clusterId,
+    path,
+    watchId,
+    events: channel,
+  });
+
+  // An abort during the opening request may have raced the registration in
+  // Rust; the watch exists now, so stop it again rather than leave it running.
+  if (aborted) {
+    stop();
+  }
+
+  const body = new ReadableStream<Uint8Array>({
+    start(streamController) {
+      controller = streamController;
+
+      for (const chunk of pending) {
+        streamController.enqueue(chunk);
+      }
+
+      pending.length = 0;
+
+      if (settled) {
+        if (failure) {
+          streamController.error(new Error(failure));
+        } else {
+          streamController.close();
+        }
+      }
+    },
+    cancel() {
+      stop();
+    },
+  });
+
+  return new Response(body, {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function channelConstructor(): ChannelConstructor | undefined {
+  const tauri = (globalThis as { __TAURI__?: { core?: { Channel?: ChannelConstructor } } })
+    .__TAURI__;
+
+  return tauri?.core?.Channel;
+}
+
+function decodeBase64(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  return bytes;
+}
+
+function statusResponse(status: number, message: string): Response {
+  return new Response(
+    JSON.stringify({
+      kind: "Status",
+      apiVersion: "v1",
+      status: "Failure",
+      message,
+      reason: "InternalError",
+      code: status,
+    }),
+    { status, headers: { "content-type": "application/json" } },
+  );
+}

@@ -88,8 +88,22 @@ them to the user data directory. `activate-cluster` and `deactivate-cluster` cal
 `ClusterService`, and each transition is broadcast as `cluster-state-sync`. Cluster frames stay
 on the same origin (the cluster id travels in the query string) because Tauri's custom protocol
 does not resolve subdomains; a `conf` shim backed by `localStorage` lets a frame build its store
-before its dependency graph starts. Kubernetes API traffic from cluster frames still needs a Rust
-proxy, so resource views are the next milestone.
+before its dependency graph starts.
+
+Kubernetes API traffic from a cluster frame is proxied by Rust. The renderer shim replaces
+`globalThis.fetch` and turns any request under `/api-kube/` into one of three commands:
+`freelens_kube_request` for complete responses, `freelens_kube_watch` for streams, and
+`freelens_kube_watch_cancel` to stop one. Requests carry only a method, a path, and a body; the
+adapter joins the path with the cluster's server address and attaches the connection's
+credentials, so the renderer can name neither the host nor the token. Watches stream base64
+chunks over a Tauri channel, are registered by a renderer-chosen id, and are cancelled when the
+frame drops the stream or the cluster disconnects.
+
+The renderer also needs to know which resources to show: it builds its routes from
+`resourcesToShow` in the cluster state. Rust computes that answer when a cluster connects —
+API discovery for the served kinds, `SelfSubjectRulesReview` per reachable namespace for the
+listable ones, and `SelfSubjectAccessReview` for the admin and global-watch flags — caches it on
+the connection, and re-runs it when the renderer reports a change in custom resource definitions.
 
 ## 3. State and concurrency
 
