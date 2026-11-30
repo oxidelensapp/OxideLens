@@ -151,6 +151,13 @@ impl ClusterApi for KubeClusterApi {
 
         Ok(Box::pin(stream))
     }
+
+    async fn pod_manifest(&self, namespace: &str, name: &str) -> Result<String, OxideError> {
+        let api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        let pod = api.get(name).await.map_err(map_api_error)?;
+
+        pod_to_yaml(&pod)
+    }
 }
 
 fn namespace_summary(namespace: Namespace) -> NamespaceSummary {
@@ -177,6 +184,16 @@ fn pod_summary(pod: Pod) -> Option<PodSummary> {
         .iter()
         .map(|container| container.restart_count.max(0) as u32)
         .sum();
+    let (containers, node) = match pod.spec {
+        Some(spec) => (
+            spec.containers
+                .into_iter()
+                .map(|container| container.name)
+                .collect(),
+            spec.node_name,
+        ),
+        None => (Vec::new(), None),
+    };
 
     Some(PodSummary {
         name,
@@ -184,9 +201,29 @@ fn pod_summary(pod: Pod) -> Option<PodSummary> {
         phase: status.phase.unwrap_or_else(|| "Unknown".to_string()),
         ready_containers,
         total_containers,
+        containers,
         restarts,
-        node: pod.spec.and_then(|spec| spec.node_name),
+        node,
     })
+}
+
+fn pod_to_yaml(pod: &Pod) -> Result<String, OxideError> {
+    let mut value = serde_json::to_value(pod)
+        .map_err(|error| OxideError::internal(format!("failed to encode pod: {error}")))?;
+
+    if let serde_json::Value::Object(object) = &mut value {
+        object.insert(
+            "apiVersion".to_string(),
+            serde_json::Value::String("v1".to_string()),
+        );
+        object.insert(
+            "kind".to_string(),
+            serde_json::Value::String("Pod".to_string()),
+        );
+    }
+
+    serde_saphyr::to_string(&value)
+        .map_err(|error| OxideError::internal(format!("failed to render pod YAML: {error}")))
 }
 
 fn load_merged(paths: &[PathBuf], current: &Path) -> Result<Kubeconfig, OxideError> {
@@ -345,7 +382,13 @@ users: []
     fn summarises_pod_readiness_and_restarts() {
         let pod: Pod = serde_json::from_value(serde_json::json!({
             "metadata": { "name": "api-0", "namespace": "team-dev" },
-            "spec": { "nodeName": "node-a" },
+            "spec": {
+                "nodeName": "node-a",
+                "containers": [
+                    { "name": "api", "image": "api:1" },
+                    { "name": "sidecar", "image": "proxy:1" }
+                ]
+            },
             "status": {
                 "phase": "Running",
                 "containerStatuses": [
@@ -363,6 +406,7 @@ users: []
         assert_eq!(summary.phase, "Running");
         assert_eq!(summary.ready_containers, 1);
         assert_eq!(summary.total_containers, 2);
+        assert_eq!(summary.containers, ["api", "sidecar"]);
         assert_eq!(summary.restarts, 3);
         assert_eq!(summary.node.as_deref(), Some("node-a"));
     }
@@ -379,6 +423,7 @@ users: []
         assert_eq!(summary.namespace, "default");
         assert_eq!(summary.phase, "Unknown");
         assert_eq!(summary.total_containers, 0);
+        assert!(summary.containers.is_empty());
         assert_eq!(summary.node, None);
     }
 
@@ -387,6 +432,21 @@ users: []
         let pod: Pod = serde_json::from_value(serde_json::json!({ "metadata": {} })).unwrap();
 
         assert!(pod_summary(pod).is_none());
+    }
+
+    #[test]
+    fn renders_pod_manifest_with_type_metadata() {
+        let pod: Pod = serde_json::from_value(serde_json::json!({
+            "metadata": { "name": "api-0", "namespace": "team-dev" },
+            "spec": { "containers": [{ "name": "api", "image": "api:1" }] }
+        }))
+        .unwrap();
+
+        let yaml = pod_to_yaml(&pod).unwrap();
+
+        assert!(yaml.contains("apiVersion: v1"), "{yaml}");
+        assert!(yaml.contains("kind: Pod"), "{yaml}");
+        assert!(yaml.contains("name: api-0"), "{yaml}");
     }
 
     #[test]

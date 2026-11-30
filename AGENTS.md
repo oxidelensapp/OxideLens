@@ -33,8 +33,9 @@ Non-goals (for now):
 
 Milestone 0 (repository bootstrap) is complete. Milestone 1 (foundation and first vertical
 slice) is in progress: the Cargo workspace, Tauri shell, kubeconfig discovery, connection
-lifecycle, namespace listing, the pod table, and cancellable pod log streaming are implemented;
-the read-only manifest view is next.
+lifecycle, namespace listing, the pod table, cancellable pod log streaming, and the read-only
+pod manifest view are implemented. Live-cluster verification of the slice and the vendored
+renderer are the next milestones.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.
@@ -124,7 +125,9 @@ speaking a versioned protocol to the Rust core. Until then:
 
 - Every crate has unit tests. Pure domain logic is tested without I/O.
 - Kubernetes adapters are tested with fixture kubeconfigs and, where useful, `kube`'s mock
-  client. No test may require a live cluster by default.
+  client. No test may require a live cluster by default. Live checks are marked `#[ignore]` and
+  run explicitly: `OXIDELENS_LIVE_CONTEXT=<context> cargo test -p oxidelens-kube --test
+  live_cluster -- --ignored`.
 - Application services are tested with fake ports (in-memory implementations).
 - Tauri commands are tested at the service level; do not spin up a webview in tests.
 - Test names describe behaviour: `returns_error_when_context_is_missing`.

@@ -200,6 +200,25 @@ impl ClusterService {
         self.api(id).await?.list_pods(namespace).await
     }
 
+    /// Returns the read-only YAML manifest of a pod in a connected cluster.
+    pub async fn pod_manifest(
+        &self,
+        cluster_id: &ClusterId,
+        namespace: &str,
+        pod: &str,
+    ) -> Result<String, OxideError> {
+        if namespace.trim().is_empty() || pod.trim().is_empty() {
+            return Err(OxideError::invalid_input(
+                "namespace and pod must not be empty".to_string(),
+            ));
+        }
+
+        self.api(cluster_id)
+            .await?
+            .pod_manifest(namespace, pod)
+            .await
+    }
+
     /// Opens a cancellable log stream for a pod in a connected cluster.
     ///
     /// `stream_id` is chosen by the caller so it can be registered for UI events
@@ -333,6 +352,12 @@ mod tests {
                 Ok("line two".to_string()),
             ])))
         }
+
+        async fn pod_manifest(&self, namespace: &str, name: &str) -> Result<String, OxideError> {
+            Ok(format!(
+                "apiVersion: v1\nkind: Pod\nmetadata:\n  name: {name}\n  namespace: {namespace}\n"
+            ))
+        }
     }
 
     fn log_query() -> LogQuery {
@@ -372,6 +397,7 @@ mod tests {
                 phase: "Running".to_string(),
                 ready_containers: 1,
                 total_containers: 1,
+                containers: vec!["api".to_string()],
                 restarts: 0,
                 node: Some("node-a".to_string()),
             }],
@@ -495,6 +521,36 @@ mod tests {
         let error = service.list_pods(&id, "  ").await.unwrap_err();
 
         assert_eq!(error.message(), "namespace must not be empty");
+    }
+
+    #[tokio::test]
+    async fn returns_pod_manifest() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let yaml = service
+            .pod_manifest(&id, "team-dev", "api-0")
+            .await
+            .unwrap();
+
+        assert!(yaml.contains("kind: Pod"));
+        assert!(yaml.contains("name: api-0"));
+        assert!(yaml.contains("namespace: team-dev"));
+    }
+
+    #[tokio::test]
+    async fn rejects_empty_manifest_arguments() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let error = service
+            .pod_manifest(&id, "team-dev", " ")
+            .await
+            .unwrap_err();
+
+        assert_eq!(error.message(), "namespace and pod must not be empty");
     }
 
     #[tokio::test]

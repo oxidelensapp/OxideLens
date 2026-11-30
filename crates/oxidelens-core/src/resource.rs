@@ -24,6 +24,8 @@ pub struct PodSummary {
     pub ready_containers: u32,
     /// Number of containers declared by the pod.
     pub total_containers: u32,
+    /// Container names in declaration order, for log selection and details.
+    pub containers: Vec<String>,
     /// Sum of container restart counts.
     pub restarts: u32,
     /// Node the pod is scheduled on, when assigned.
@@ -42,6 +44,7 @@ mod tests {
             phase: "Running".to_string(),
             ready_containers: 2,
             total_containers: 2,
+            containers: vec!["api".to_string(), "sidecar".to_string()],
             restarts: 1,
             node: Some("node-a".to_string()),
         };
@@ -50,6 +53,7 @@ mod tests {
 
         assert!(json.contains(r#""readyContainers":2"#));
         assert!(json.contains(r#""totalContainers":2"#));
+        assert!(json.contains(r#""containers":["api","sidecar"]"#));
         assert!(json.contains(r#""namespace":"team-dev""#));
     }
 }

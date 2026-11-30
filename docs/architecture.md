@@ -46,8 +46,13 @@ Key ports (grow over time):
 ### `oxidelens-kube`
 
 Implements the core ports with `kube`/`kube-client`: kubeconfig discovery (`$KUBECONFIG`, then
-`~/.kube/config`), client construction, typed reads, watch streams, log streams. All Kubernetes
-and TLS details stay here. Errors are mapped to core error types; no `kube` types leak outward.
+`~/.kube/config`), client construction, typed reads, watch streams, log streams, and read-only
+YAML rendering via `serde-saphyr`. All Kubernetes and TLS details stay here. Errors are mapped
+to core error types; no `kube` types leak outward.
+
+TLS uses rustls with the `ring` provider (kube's `ring` feature). rustls 0.23 refuses to pick a
+process-level `CryptoProvider` when no backend feature is enabled, so the provider choice is
+pinned in the workspace dependency table rather than left to feature unification.
 
 ### `oxidelens-app`
 

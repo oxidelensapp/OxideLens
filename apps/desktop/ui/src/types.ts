@@ -28,6 +28,7 @@ export interface PodSummary {
   phase: string;
   readyContainers: number;
   totalContainers: number;
+  containers: string[];
   restarts: number;
   node: string | null;
 }

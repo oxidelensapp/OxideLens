@@ -21,7 +21,8 @@
 - [x] Жизненный цикл connect/disconnect с типизированным состоянием
 - [x] Список namespace'ов и pod'ов по namespace
 - [x] Стриминг логов pod'а с отменой
-- [ ] Read-only просмотр YAML ресурса
+- [x] Read-only просмотр YAML pod'а
+- [x] Opt-in live smoke-тест: namespaces, pod'ы, поток логов, манифест
 - [x] Временный UI-шелл: sidebar с контекстами, cluster frame, таблица ресурсов
 - [x] CI-workflow проверок (fmt, clippy, тесты, сборка рендерера)
 - [x] GitHub Releases по строгим SemVer-тегам (`vX.Y.Z`)
