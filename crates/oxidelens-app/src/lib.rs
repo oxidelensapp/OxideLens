@@ -10,7 +10,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use oxidelens_core::{
     ClusterApi, ClusterCandidate, ClusterConnector, ClusterId, KubeconfigLoader, LogQuery,
-    LogStream, NamespaceSummary, OxideError, PodSummary,
+    LogStream, NamespaceSummary, OxideError, PodDetail, PodSummary,
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
@@ -219,6 +219,22 @@ impl ClusterService {
             .await
     }
 
+    /// Returns details, containers, conditions, and events for a pod.
+    pub async fn pod_detail(
+        &self,
+        cluster_id: &ClusterId,
+        namespace: &str,
+        pod: &str,
+    ) -> Result<PodDetail, OxideError> {
+        if namespace.trim().is_empty() || pod.trim().is_empty() {
+            return Err(OxideError::invalid_input(
+                "namespace and pod must not be empty".to_string(),
+            ));
+        }
+
+        self.api(cluster_id).await?.pod_detail(namespace, pod).await
+    }
+
     /// Opens a cancellable log stream for a pod in a connected cluster.
     ///
     /// `stream_id` is chosen by the caller so it can be registered for UI events
@@ -357,6 +373,34 @@ mod tests {
             Ok(format!(
                 "apiVersion: v1\nkind: Pod\nmetadata:\n  name: {name}\n  namespace: {namespace}\n"
             ))
+        }
+
+        async fn pod_detail(&self, namespace: &str, name: &str) -> Result<PodDetail, OxideError> {
+            Ok(PodDetail {
+                name: name.to_string(),
+                namespace: namespace.to_string(),
+                phase: "Running".to_string(),
+                node: Some("node-a".to_string()),
+                pod_ip: Some("10.0.0.12".to_string()),
+                host_ip: Some("10.0.0.2".to_string()),
+                qos_class: Some("Burstable".to_string()),
+                start_time: None,
+                owner: Some(oxidelens_core::PodOwner {
+                    kind: "ReplicaSet".to_string(),
+                    name: "api-6c9".to_string(),
+                }),
+                labels: Default::default(),
+                containers: vec![oxidelens_core::PodContainerDetail {
+                    name: "api".to_string(),
+                    image: "api:1".to_string(),
+                    ready: true,
+                    restart_count: 0,
+                    state: "Running".to_string(),
+                    started_at: None,
+                }],
+                conditions: Vec::new(),
+                events: Vec::new(),
+            })
         }
     }
 
@@ -549,6 +593,34 @@ mod tests {
             .pod_manifest(&id, "team-dev", " ")
             .await
             .unwrap_err();
+
+        assert_eq!(error.message(), "namespace and pod must not be empty");
+    }
+
+    #[tokio::test]
+    async fn returns_pod_detail() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let detail = service.pod_detail(&id, "team-dev", "api-0").await.unwrap();
+
+        assert_eq!(detail.name, "api-0");
+        assert_eq!(detail.phase, "Running");
+        assert_eq!(detail.containers.len(), 1);
+        assert_eq!(
+            detail.owner.as_ref().map(|owner| owner.name.as_str()),
+            Some("api-6c9")
+        );
+    }
+
+    #[tokio::test]
+    async fn rejects_empty_detail_arguments() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let error = service.pod_detail(&id, "team-dev", "").await.unwrap_err();
 
         assert_eq!(error.message(), "namespace and pod must not be empty");
     }

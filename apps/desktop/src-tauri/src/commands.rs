@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use futures_util::StreamExt;
 use oxidelens_app::ConnectionSnapshot;
-use oxidelens_core::{ClusterCandidate, ClusterId, LogQuery, NamespaceSummary, PodSummary};
+use oxidelens_core::{
+    ClusterCandidate, ClusterId, LogQuery, NamespaceSummary, PodDetail, PodSummary,
+};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
 
@@ -75,6 +77,22 @@ pub async fn list_pods(
 
     clusters
         .list_pods(&ClusterId::new(id), &namespace)
+        .await
+        .map_err(IpcError::from)
+}
+
+/// Returns details, containers, conditions, and recent events for a pod.
+#[tauri::command]
+pub async fn get_pod_detail(
+    state: State<'_, AppState>,
+    id: String,
+    namespace: String,
+    pod: String,
+) -> Result<PodDetail, IpcError> {
+    let clusters = Arc::clone(&state.clusters);
+
+    clusters
+        .pod_detail(&ClusterId::new(id), &namespace, &pod)
         .await
         .map_err(IpcError::from)
 }
