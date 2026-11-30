@@ -3,7 +3,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 
 use crate::{
-    ClusterCandidate, LogQuery, LogStream, NamespaceSummary, OxideError, PodDetail, PodSummary,
+    ApiRequest, ApiResponse, ApiStream, ClusterAccessibility, ClusterCandidate, LogQuery,
+    LogStream, NamespaceSummary, OxideError, PodDetail, PodSummary,
 };
 
 /// Source of cluster contexts.
@@ -64,4 +65,25 @@ pub trait ClusterApi: Send + Sync {
     /// Event collection is best-effort: credentials that cannot list events
     /// still receive the rest of the detail.
     async fn pod_detail(&self, namespace: &str, name: &str) -> Result<PodDetail, OxideError>;
+
+    /// Reports the resource kinds the API server serves and the ones the
+    /// credentials may list.
+    ///
+    /// The reviews hit the cluster, so callers should cache the answer for the
+    /// lifetime of a connection and refresh it on demand.
+    async fn accessibility(&self) -> Result<ClusterAccessibility, OxideError>;
+
+    /// Forwards a raw API request and returns the complete response.
+    ///
+    /// The request is authenticated with this connection's credentials and its
+    /// path is joined to the cluster's server address, so a caller cannot reach
+    /// another host. Errors from the API server are responses, not failures:
+    /// the renderer parses status bodies itself.
+    async fn api_request(&self, request: &ApiRequest) -> Result<ApiResponse, OxideError>;
+
+    /// Forwards a long-lived API request, such as a watch, without buffering.
+    ///
+    /// The response body is streamed as it arrives; dropping the stream closes
+    /// the upstream connection.
+    async fn api_stream(&self, request: &ApiRequest) -> Result<ApiStream, OxideError>;
 }

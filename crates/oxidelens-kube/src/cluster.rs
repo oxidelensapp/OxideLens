@@ -6,15 +6,19 @@ use std::{
 
 use async_trait::async_trait;
 use futures_util::{StreamExt, io::AsyncBufReadExt, stream};
+use http::{Request, header, header::HeaderMap};
+use http_body_util::BodyExt;
 use k8s_openapi::api::core::v1::{ContainerStatus, Event, Namespace, Pod};
 use kube::{
     Client,
     api::{Api, ListParams, LogParams},
+    client::Body,
     config::{Config, KubeConfigOptions, Kubeconfig, KubeconfigError},
 };
 use oxidelens_core::{
-    ClusterApi, ClusterCandidate, ClusterConnector, LogQuery, LogStream, NamespaceSummary,
-    OxideError, PodCondition, PodContainerDetail, PodDetail, PodEvent, PodOwner, PodSummary,
+    ApiRequest, ApiResponse, ApiStream, ClusterAccessibility, ClusterApi, ClusterCandidate,
+    ClusterConnector, LogQuery, LogStream, NamespaceSummary, OxideError, PodCondition,
+    PodContainerDetail, PodDetail, PodEvent, PodOwner, PodSummary, is_watch_path,
 };
 
 use crate::kubeconfig::resolve_kubeconfig_paths;
@@ -74,12 +78,18 @@ impl ClusterConnector for KubeClusterConnector {
             OxideError::unavailable(format!("failed to create client: {error}"))
         })?;
 
-        Ok(Arc::new(KubeClusterApi { client }))
+        Ok(Arc::new(KubeClusterApi {
+            client,
+            default_namespace: candidate.namespace.clone(),
+        }))
     }
 }
 
 struct KubeClusterApi {
     client: Client,
+    /// Namespace of the kubeconfig context, used when namespace listing is
+    /// forbidden and accessibility falls back to a single namespace.
+    default_namespace: Option<String>,
 }
 
 #[async_trait]
@@ -168,6 +178,90 @@ impl ClusterApi for KubeClusterApi {
 
         Ok(render_pod_detail(pod, events))
     }
+
+    async fn accessibility(&self) -> Result<ClusterAccessibility, OxideError> {
+        crate::access::detect(&self.client, self.default_namespace.as_deref()).await
+    }
+
+    async fn api_request(&self, request: &ApiRequest) -> Result<ApiResponse, OxideError> {
+        let response = self
+            .client
+            .send(proxied_request(request)?)
+            .await
+            .map_err(map_api_error)?;
+        let status = response.status().as_u16();
+        let content_type = content_type(response.headers());
+        let body = response
+            .into_body()
+            .collect_bytes()
+            .await
+            .map_err(map_api_error)?
+            .to_vec();
+
+        Ok(ApiResponse {
+            status,
+            content_type,
+            body,
+        })
+    }
+
+    async fn api_stream(&self, request: &ApiRequest) -> Result<ApiStream, OxideError> {
+        let response = self
+            .client
+            .send(proxied_request(request)?)
+            .await
+            .map_err(map_api_error)?;
+        let status = response.status().as_u16();
+        let content_type = content_type(response.headers());
+        let body = response.into_body().into_data_stream().map(|chunk| {
+            chunk.map(|bytes| bytes.to_vec()).map_err(|error| {
+                OxideError::unavailable(format!("Kubernetes API stream failed: {error}"))
+            })
+        });
+
+        Ok(ApiStream {
+            status,
+            content_type,
+            body: Box::pin(body),
+        })
+    }
+}
+
+/// Builds an authenticated request for the proxy.
+///
+/// The URI carries only a path and query: kube's client joins it with the
+/// cluster's server address and attaches the connection's credentials, so the
+/// renderer can name neither the host nor the token.
+fn proxied_request(request: &ApiRequest) -> Result<Request<Body>, OxideError> {
+    request.validate()?;
+
+    let method = request.method.trim().to_ascii_uppercase();
+    let mut builder = Request::builder()
+        .method(method.as_str())
+        .uri(request.path.as_str());
+
+    if let Some(content_type) = &request.content_type {
+        builder = builder.header(header::CONTENT_TYPE, content_type.as_str());
+    }
+
+    // Watches must not be compressed: the client decodes a single gzip member
+    // while the API server can frame a watch stream as several.
+    if is_watch_path(&request.path) {
+        builder = builder.header(header::ACCEPT_ENCODING, "identity");
+    }
+
+    let body = request.body.clone().map_or_else(Body::empty, Body::from);
+
+    builder.body(body).map_err(|error| {
+        OxideError::invalid_input(format!("invalid proxied Kubernetes request: {error}"))
+    })
+}
+
+fn content_type(headers: &HeaderMap) -> Option<String> {
+    headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned)
 }
 
 /// Lists events for the pod, newest first and capped for the UI.

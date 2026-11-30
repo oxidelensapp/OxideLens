@@ -15,7 +15,7 @@
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use oxidelens_core::{ClusterConnector, KubeconfigLoader, LogQuery};
+use oxidelens_core::{ApiRequest, ClusterApi, ClusterConnector, KubeconfigLoader, LogQuery};
 use oxidelens_kube::{KubeClusterConnector, KubeconfigDiscovery};
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
@@ -28,6 +28,116 @@ fn live_context() -> String {
             "set OXIDELENS_LIVE_CONTEXT to the kubeconfig context under test; \
              this test is opt-in and ignored by default",
         )
+}
+
+/// Connects to the context named by `OXIDELENS_LIVE_CONTEXT`.
+async fn connect_live() -> (std::sync::Arc<dyn ClusterApi>, String) {
+    let context = live_context();
+    let candidates = KubeconfigDiscovery::from_env()
+        .load()
+        .await
+        .expect("failed to load kubeconfig");
+    let candidate = candidates
+        .iter()
+        .find(|candidate| candidate.context_name == context)
+        .unwrap_or_else(|| panic!("context {context:?} not found in kubeconfig"));
+
+    let api = KubeClusterConnector::from_env()
+        .connect(candidate)
+        .await
+        .unwrap_or_else(|error| panic!("failed to connect to {context:?}: {}", error.message()));
+
+    (api, context)
+}
+
+#[tokio::test]
+#[ignore = "requires a reachable live cluster"]
+async fn discovers_accessibility_and_proxies_api_requests() {
+    let (api, context) = connect_live().await;
+
+    let accessibility = tokio::time::timeout(REQUEST_TIMEOUT, api.accessibility())
+        .await
+        .expect("accessibility discovery timed out")
+        .unwrap_or_else(|error| {
+            panic!(
+                "accessibility discovery for {context:?} failed: {}",
+                error.message()
+            )
+        });
+
+    assert!(
+        !accessibility.allowed_namespaces.is_empty(),
+        "cluster {context:?} reported no allowed namespaces"
+    );
+    assert!(
+        accessibility
+            .known_resources
+            .iter()
+            .any(|resource| resource.api_name == "pods" && resource.group.is_empty()),
+        "discovery did not report core pods: {:?}",
+        accessibility.resources_to_show
+    );
+    assert!(
+        accessibility
+            .resources_to_show
+            .iter()
+            .any(|resource| resource == "pods"),
+        "pods are not listable: {:?}",
+        accessibility.resources_to_show
+    );
+
+    let namespace = accessibility
+        .allowed_namespaces
+        .first()
+        .cloned()
+        .expect("no namespace to request pods from");
+    let list_path = format!("/api/v1/namespaces/{namespace}/pods?limit=5");
+    let response = tokio::time::timeout(
+        REQUEST_TIMEOUT,
+        api.api_request(&ApiRequest {
+            method: "GET".to_string(),
+            path: list_path.clone(),
+            content_type: None,
+            body: None,
+        }),
+    )
+    .await
+    .expect("proxied pod list timed out")
+    .unwrap_or_else(|error| panic!("proxied pod list {list_path} failed: {}", error.message()));
+
+    assert_eq!(response.status, 200);
+    let document: serde_json::Value =
+        serde_json::from_slice(&response.body).expect("pod list response is not JSON");
+    assert_eq!(document["kind"], "PodList");
+    assert!(document["items"].is_array(), "pod list has no items array");
+
+    let watch = tokio::time::timeout(
+        REQUEST_TIMEOUT,
+        api.api_stream(&ApiRequest {
+            method: "GET".to_string(),
+            path: format!("{list_path}&watch=1&timeoutSeconds=1"),
+            content_type: None,
+            body: None,
+        }),
+    )
+    .await
+    .expect("proxied watch timed out")
+    .unwrap_or_else(|error| panic!("proxied watch failed: {}", error.message()));
+
+    assert_eq!(watch.status, 200);
+
+    let mut body = watch.body;
+    let first = tokio::time::timeout(REQUEST_TIMEOUT, body.next()).await;
+
+    // A short watch over a quiet namespace ends without an event: the server
+    // answers, keeps the stream open for `timeoutSeconds`, and closes it. What
+    // matters here is that the stream opened and ended cleanly rather than
+    // failing to reach the API server at all.
+    match first {
+        Ok(None) | Ok(Some(Ok(_))) => {}
+        Ok(Some(Err(error))) => panic!("proxied watch stream failed: {}", error.message()),
+        Err(elapsed) => panic!("proxied watch stalled: {elapsed}"),
+    }
 }
 
 #[tokio::test]

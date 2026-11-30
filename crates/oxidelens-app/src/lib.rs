@@ -9,8 +9,9 @@
 use std::{collections::HashMap, sync::Arc};
 
 use oxidelens_core::{
-    ClusterApi, ClusterCandidate, ClusterConnector, ClusterId, KubeconfigLoader, LogQuery,
-    LogStream, NamespaceSummary, OxideError, PodDetail, PodSummary,
+    ApiRequest, ApiResponse, ApiStream, ClusterAccessibility, ClusterApi, ClusterCandidate,
+    ClusterConnector, ClusterId, KubeconfigLoader, LogQuery, LogStream, NamespaceSummary,
+    OxideError, PodDetail, PodSummary,
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
@@ -53,6 +54,8 @@ impl std::fmt::Debug for LogSession {
 struct ConnectedCluster {
     api: Arc<dyn ClusterApi>,
     snapshot: ConnectionSnapshot,
+    /// Cached result of the discovery and permission reviews.
+    accessibility: Option<ClusterAccessibility>,
 }
 
 struct LogSubscription {
@@ -129,10 +132,39 @@ impl ClusterService {
             ConnectedCluster {
                 api,
                 snapshot: snapshot.clone(),
+                accessibility: None,
             },
         );
 
         Ok(snapshot)
+    }
+
+    /// Computes and caches which resources the connection may list.
+    ///
+    /// Discovery and the authorization reviews are several requests each, so
+    /// the answer is kept with the connection and refreshed on demand rather
+    /// than on every state broadcast.
+    pub async fn refresh_accessibility(
+        &self,
+        id: &ClusterId,
+    ) -> Result<ClusterAccessibility, OxideError> {
+        let api = self.api(id).await?;
+        let accessibility = api.accessibility().await?;
+
+        if let Some(connection) = self.connections.write().await.get_mut(id) {
+            connection.accessibility = Some(accessibility.clone());
+        }
+
+        Ok(accessibility)
+    }
+
+    /// Returns the cached accessibility of a connected cluster, if computed.
+    pub async fn accessibility(&self, id: &ClusterId) -> Option<ClusterAccessibility> {
+        self.connections
+            .read()
+            .await
+            .get(id)
+            .and_then(|connection| connection.accessibility.clone())
     }
 
     /// Closes the connection identified by `id` and cancels its log streams.
@@ -233,6 +265,33 @@ impl ClusterService {
         }
 
         self.api(cluster_id).await?.pod_detail(namespace, pod).await
+    }
+
+    /// Forwards a raw API request to a connected cluster.
+    ///
+    /// The request is validated here so every caller, including the Tauri
+    /// bridge, gets the same rejection for an unsupported method or a path that
+    /// does not belong to the API server.
+    pub async fn api_request(
+        &self,
+        cluster_id: &ClusterId,
+        request: &ApiRequest,
+    ) -> Result<ApiResponse, OxideError> {
+        request.validate()?;
+        self.api(cluster_id).await?.api_request(request).await
+    }
+
+    /// Forwards a long-lived API request to a connected cluster.
+    ///
+    /// Used for watches: the response body is streamed and dropping it closes
+    /// the upstream connection.
+    pub async fn api_stream(
+        &self,
+        cluster_id: &ClusterId,
+        request: &ApiRequest,
+    ) -> Result<ApiStream, OxideError> {
+        request.validate()?;
+        self.api(cluster_id).await?.api_stream(request).await
     }
 
     /// Opens a cancellable log stream for a pod in a connected cluster.
@@ -402,6 +461,41 @@ mod tests {
                 events: Vec::new(),
             })
         }
+
+        async fn accessibility(&self) -> Result<ClusterAccessibility, OxideError> {
+            Ok(ClusterAccessibility {
+                is_admin: false,
+                is_global_watch_enabled: false,
+                allowed_namespaces: vec!["team-dev".to_string()],
+                known_resources: vec![oxidelens_core::KubeApiResource {
+                    kind: "Pod".to_string(),
+                    group: String::new(),
+                    version: "v1".to_string(),
+                    api_name: "pods".to_string(),
+                    namespaced: true,
+                }],
+                resources_to_show: vec!["pods".to_string()],
+            })
+        }
+
+        async fn api_request(&self, request: &ApiRequest) -> Result<ApiResponse, OxideError> {
+            Ok(ApiResponse {
+                status: 200,
+                content_type: Some("application/json".to_string()),
+                body: request.path.as_bytes().to_vec(),
+            })
+        }
+
+        async fn api_stream(&self, request: &ApiRequest) -> Result<ApiStream, OxideError> {
+            Ok(ApiStream {
+                status: 200,
+                content_type: Some("application/json".to_string()),
+                body: Box::pin(futures_util::stream::iter(vec![Ok(request
+                    .path
+                    .as_bytes()
+                    .to_vec())])),
+            })
+        }
     }
 
     fn log_query() -> LogQuery {
@@ -536,6 +630,105 @@ mod tests {
         assert!(service.connections().await.is_empty());
 
         let error = service.list_namespaces(&id).await.unwrap_err();
+        assert_eq!(
+            error.message(),
+            "cluster \"/tmp/config::dev\" is not connected"
+        );
+    }
+
+    fn api_request(method: &str, path: &str) -> ApiRequest {
+        ApiRequest {
+            method: method.to_string(),
+            path: path.to_string(),
+            content_type: None,
+            body: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn forwards_api_requests_to_the_connected_cluster() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let response = service
+            .api_request(&id, &api_request("GET", "/api/v1/namespaces/team-dev/pods"))
+            .await
+            .unwrap();
+
+        assert_eq!(response.status, 200);
+        assert_eq!(response.content_type.as_deref(), Some("application/json"));
+        assert_eq!(
+            String::from_utf8(response.body).unwrap(),
+            "/api/v1/namespaces/team-dev/pods"
+        );
+    }
+
+    #[tokio::test]
+    async fn forwards_long_lived_api_requests() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let mut stream = service
+            .api_stream(&id, &api_request("GET", "/api/v1/pods?watch=1"))
+            .await
+            .unwrap();
+
+        assert_eq!(stream.status, 200);
+
+        use futures_util::StreamExt as _;
+
+        let chunk = stream.body.next().await.unwrap().unwrap();
+        assert_eq!(String::from_utf8(chunk).unwrap(), "/api/v1/pods?watch=1");
+    }
+
+    #[tokio::test]
+    async fn caches_accessibility_with_the_connection() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+
+        assert!(service.accessibility(&id).await.is_none());
+
+        service.connect(&id).await.unwrap();
+        assert!(service.accessibility(&id).await.is_none());
+
+        let accessibility = service.refresh_accessibility(&id).await.unwrap();
+        assert_eq!(accessibility.allowed_namespaces, ["team-dev"]);
+        assert_eq!(accessibility.resources_to_show, ["pods"]);
+
+        let cached = service.accessibility(&id).await.unwrap();
+        assert_eq!(cached.known_resources.len(), 1);
+
+        service.disconnect(&id).await;
+        assert!(service.accessibility(&id).await.is_none());
+    }
+
+    #[tokio::test]
+    async fn rejects_invalid_proxied_requests_before_connecting() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+
+        let error = service
+            .api_request(&id, &api_request("GET", "https://evil.example.test/api"))
+            .await
+            .unwrap_err();
+
+        assert_eq!(error.kind(), oxidelens_core::ErrorKind::InvalidInput);
+    }
+
+    #[tokio::test]
+    async fn proxied_requests_need_a_connected_cluster() {
+        let service = service();
+
+        let error = service
+            .api_request(
+                &ClusterId::new(CLUSTER_ID),
+                &api_request("GET", "/api/v1/pods"),
+            )
+            .await
+            .unwrap_err();
+
         assert_eq!(
             error.message(),
             "cluster \"/tmp/config::dev\" is not connected"
