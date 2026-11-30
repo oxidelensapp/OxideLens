@@ -1,0 +1,19 @@
+#![forbid(unsafe_code)]
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
+//! Domain model and ports for OxideLens.
+//!
+//! This crate is intentionally free of I/O, async runtimes, and transport
+//! dependencies. It defines the vocabulary shared by adapters and application
+//! services: cluster identities, connection state, typed errors, and the ports
+//! that infrastructure crates implement.
+
+/// Cluster identities, candidates, and connection state.
+pub mod cluster;
+/// Typed errors and their coarse categories.
+pub mod error;
+/// Ports implemented by infrastructure adapters.
+pub mod ports;
+
+pub use cluster::{ClusterCandidate, ClusterId, ConnectionState};
+pub use error::{ErrorKind, OxideError};
+pub use ports::KubeconfigLoader;
