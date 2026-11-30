@@ -2508,6 +2508,7 @@ dependencies = [
 name = "oxidelens-desktop"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "k8s-openapi",
  "oxidelens-app",
  "oxidelens-core",
@@ -2517,6 +2518,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tokio",
+ "tokio-util",
  "tracing",
  "tracing-subscriber",
 ]

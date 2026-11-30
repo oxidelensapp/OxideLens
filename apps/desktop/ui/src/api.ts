@@ -41,3 +41,29 @@ export function listNamespaces(id: string): Promise<NamespaceSummary[]> {
 export function listPods(id: string, namespace: string): Promise<PodSummary[]> {
   return invoke<PodSummary[]>("list_pods", { id, namespace });
 }
+
+/// Starts streaming logs for a pod. Lines arrive as Tauri events.
+export function startPodLogs(
+  streamId: string,
+  id: string,
+  namespace: string,
+  pod: string,
+  container: string | null,
+  follow: boolean,
+): Promise<void> {
+  return invoke<void>("start_pod_logs", {
+    request: {
+      streamId,
+      clusterId: id,
+      namespace,
+      pod,
+      container,
+      follow,
+    },
+  });
+}
+
+/// Stops a pod log stream by id.
+export function stopPodLogs(streamId: string): Promise<void> {
+  return invoke<void>("stop_pod_logs", { streamId });
+}

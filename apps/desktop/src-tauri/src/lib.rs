@@ -35,7 +35,9 @@ pub fn run() {
             commands::disconnect_cluster,
             commands::list_connections,
             commands::list_namespaces,
-            commands::list_pods
+            commands::list_pods,
+            commands::start_pod_logs,
+            commands::stop_pod_logs
         ])
         .run(tauri::generate_context!());
 

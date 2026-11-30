@@ -33,8 +33,8 @@ Non-goals (for now):
 
 Milestone 0 (repository bootstrap) is complete. Milestone 1 (foundation and first vertical
 slice) is in progress: the Cargo workspace, Tauri shell, kubeconfig discovery, connection
-lifecycle, namespace listing, and the pod table are implemented; pod log streaming and the
-read-only manifest view are next.
+lifecycle, namespace listing, the pod table, and cancellable pod log streaming are implemented;
+the read-only manifest view is next.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.

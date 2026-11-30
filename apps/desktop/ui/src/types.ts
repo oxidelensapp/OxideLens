@@ -32,6 +32,23 @@ export interface PodSummary {
   node: string | null;
 }
 
+/// Event payload emitted for each pod log line.
+export interface LogLineEvent {
+  streamId: string;
+  line: string;
+}
+
+/// Event payload emitted when a pod log stream fails.
+export interface LogErrorEvent {
+  streamId: string;
+  message: string;
+}
+
+/// Event payload emitted when a pod log stream ends.
+export interface LogEndedEvent {
+  streamId: string;
+}
+
 export type IpcErrorKind =
   | "invalidInput"
   | "notFound"

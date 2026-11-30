@@ -20,6 +20,7 @@ path = "src/main.rs"
 tauri-build.workspace = true
 
 [dependencies]
+futures-util.workspace = true
 k8s-openapi.workspace = true
 oxidelens-app.workspace = true
 oxidelens-core.workspace = true
@@ -27,6 +28,7 @@ oxidelens-kube.workspace = true
 serde.workspace = true
 tauri.workspace = true
 tokio.workspace = true
+tokio-util.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
