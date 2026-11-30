@@ -1,4 +1,9 @@
 import "./polyfills";
+// Installed before the renderer starts so its first Kubernetes request already
+// goes through Rust instead of the network.
+import { installKubeProxy } from "./kube-proxy";
+
+installKubeProxy();
 
 // The upstream renderer entry. All Electron and Node access flows through the
 // aliases declared in vite.config.ts.

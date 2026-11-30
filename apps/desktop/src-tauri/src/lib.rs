@@ -8,6 +8,7 @@
 
 mod commands;
 mod error;
+mod kube_proxy;
 mod renderer_bridge;
 mod state;
 
@@ -24,9 +25,7 @@ pub fn run() {
 
     let loader = Arc::new(KubeconfigDiscovery::from_env());
     let connector = Arc::new(KubeClusterConnector::from_env());
-    let state = AppState {
-        clusters: Arc::new(ClusterService::new(loader, connector)),
-    };
+    let state = AppState::new(Arc::new(ClusterService::new(loader, connector)));
 
     let context = tauri::generate_context!();
     tracing::debug!(
@@ -52,7 +51,10 @@ pub fn run() {
             renderer_bridge::freelens_ipc_send,
             renderer_bridge::freelens_open_external,
             renderer_bridge::freelens_open_path,
-            renderer_bridge::freelens_show_item_in_folder
+            renderer_bridge::freelens_show_item_in_folder,
+            kube_proxy::freelens_kube_request,
+            kube_proxy::freelens_kube_watch,
+            kube_proxy::freelens_kube_watch_cancel
         ])
         .run(context);
 

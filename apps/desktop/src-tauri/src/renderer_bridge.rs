@@ -10,7 +10,7 @@
 use std::{collections::HashMap, path::PathBuf, process::Command};
 
 use oxidelens_app::ClusterService;
-use oxidelens_core::{ClusterCandidate, ClusterId, OxideError};
+use oxidelens_core::{ClusterAccessibility, ClusterCandidate, ClusterId, OxideError};
 use serde_json::{Map, Value, json};
 use tauri::{AppHandle, Emitter, State, Window};
 
@@ -48,10 +48,12 @@ pub async fn freelens_ipc_invoke(
             Value::Null
         }
         "deactivate-cluster" => {
-            deactivate_cluster(&app, &state.clusters, args.first()).await;
+            deactivate_cluster(&app, &state, args.first()).await;
             Value::Null
         }
-        "cluster:refresh-accessibility" => Value::Bool(true),
+        "cluster:refresh-accessibility" => {
+            refresh_accessibility(&app, &state.clusters, args.first()).await
+        }
         "cluster:set-frame-id" => Value::Null,
         "extension-discovery:state" => json!({ "isLoaded": true }),
         "extension-loader:main:state" => Value::Array(Vec::new()),
@@ -162,8 +164,10 @@ async fn activate_cluster(app: &AppHandle, clusters: &ClusterService, arg: Optio
     let _ = emit_to_renderer(
         app,
         "cluster-state-sync",
-        vec![json!({ "clusterId": cluster_id, "state": cluster_state(false) })],
+        vec![json!({ "clusterId": cluster_id, "state": cluster_state(false, None) })],
     );
+
+    let mut accessibility = None;
 
     match clusters.connect(&id).await {
         Ok(snapshot) => {
@@ -172,40 +176,111 @@ async fn activate_cluster(app: &AppHandle, clusters: &ClusterService, arg: Optio
                 version = %snapshot.server_version,
                 "activated cluster for the Freelens catalog"
             );
+
+            match clusters.refresh_accessibility(&id).await {
+                Ok(detected) => {
+                    tracing::info!(
+                        cluster = %id,
+                        namespaces = detected.allowed_namespaces.len(),
+                        resources = detected.known_resources.len(),
+                        visible = detected.resources_to_show.len(),
+                        "discovered cluster resources"
+                    );
+                    accessibility = Some(detected);
+                }
+                Err(error) => {
+                    tracing::warn!(cluster = %id, %error, "cluster accessibility discovery failed");
+                }
+            }
         }
         Err(error) => {
             tracing::warn!(cluster = %id, error = %error, "cluster activation failed");
         }
     }
 
+    let connected = clusters
+        .connections()
+        .await
+        .iter()
+        .any(|connection| connection.cluster.id == id);
+
     let _ = emit_to_renderer(
         app,
         "cluster-state-sync",
         vec![json!({
             "clusterId": cluster_id,
-            "state": cluster_state(clusters.connections().await.iter().any(|c| c.cluster.id == id)),
+            "state": cluster_state(connected, accessibility.as_ref()),
         })],
     );
     let _ = push_catalog(app, clusters).await;
 }
 
-async fn deactivate_cluster(app: &AppHandle, clusters: &ClusterService, arg: Option<&Value>) {
+async fn deactivate_cluster(app: &AppHandle, state: &AppState, arg: Option<&Value>) {
     let Some(cluster_id) = arg.and_then(Value::as_str) else {
         tracing::warn!("deactivate-cluster request without a cluster id");
         return;
     };
 
+    let clusters = &state.clusters;
     let id = ClusterId::new(cluster_id);
 
+    // Stop the watches first: a disconnected cluster cannot serve them, and
+    // the renderer may have already discarded the frame that owned them.
+    state.cancel_watches_for(&id).await;
     clusters.disconnect(&id).await;
     tracing::info!(cluster = %id, "disconnected cluster from the Freelens catalog");
 
     let _ = emit_to_renderer(
         app,
         "cluster-state-sync",
-        vec![json!({ "clusterId": cluster_id, "state": cluster_state(false) })],
+        vec![json!({ "clusterId": cluster_id, "state": cluster_state(false, None) })],
     );
     let _ = push_catalog(app, clusters).await;
+}
+
+/// Re-runs discovery for a connected cluster and broadcasts the new answer.
+///
+/// The renderer asks for this when the set of custom resource definitions
+/// changes, because new kinds add routes that did not exist before.
+async fn refresh_accessibility(
+    app: &AppHandle,
+    clusters: &ClusterService,
+    arg: Option<&Value>,
+) -> Value {
+    let Some(cluster_id) = arg.and_then(Value::as_str) else {
+        tracing::warn!("cluster:refresh-accessibility request without a cluster id");
+
+        return Value::Bool(false);
+    };
+
+    let id = ClusterId::new(cluster_id);
+
+    match clusters.refresh_accessibility(&id).await {
+        Ok(accessibility) => {
+            tracing::debug!(
+                cluster = %id,
+                resources = accessibility.known_resources.len(),
+                visible = accessibility.resources_to_show.len(),
+                "refreshed cluster accessibility"
+            );
+
+            let _ = emit_to_renderer(
+                app,
+                "cluster-state-sync",
+                vec![json!({
+                    "clusterId": cluster_id,
+                    "state": cluster_state(true, Some(&accessibility)),
+                })],
+            );
+
+            Value::Bool(true)
+        }
+        Err(error) => {
+            tracing::warn!(cluster = %id, %error, "cluster accessibility refresh failed");
+
+            Value::Bool(false)
+        }
+    }
 }
 
 async fn push_catalog(app: &AppHandle, clusters: &ClusterService) -> Result<(), IpcError> {
@@ -243,18 +318,24 @@ async fn states_payload(clusters: &ClusterService, key: &str) -> Value {
         }
     };
 
-    let states: Vec<Value> = candidates
-        .iter()
-        .map(|candidate| {
-            let mut entry = Map::new();
-            entry.insert(key.to_string(), json!(candidate.id));
-            entry.insert(
-                "state".to_string(),
-                cluster_state(connected.contains_key(&candidate.id)),
-            );
-            Value::Object(entry)
-        })
-        .collect();
+    let mut states = Vec::with_capacity(candidates.len());
+
+    for candidate in &candidates {
+        let is_connected = connected.contains_key(&candidate.id);
+        let accessibility = if is_connected {
+            clusters.accessibility(&candidate.id).await
+        } else {
+            None
+        };
+        let mut entry = Map::new();
+
+        entry.insert(key.to_string(), json!(candidate.id));
+        entry.insert(
+            "state".to_string(),
+            cluster_state(is_connected, accessibility.as_ref()),
+        );
+        states.push(Value::Object(entry));
+    }
 
     Value::Array(states)
 }
@@ -274,17 +355,23 @@ async fn candidates_and_connections(
 }
 
 /// Serializable state the renderer stores on its `Cluster` instances.
-fn cluster_state(connected: bool) -> Value {
+///
+/// The renderer builds its resource routes from `resourcesToShow` and offers
+/// only `allowedNamespaces` in the namespace selector, so the discovery result
+/// travels with every state broadcast.
+fn cluster_state(connected: bool, accessibility: Option<&ClusterAccessibility>) -> Value {
+    let accessibility = accessibility.cloned().unwrap_or_default();
+
     json!({
         "online": connected,
         "disconnected": !connected,
         "accessible": connected,
-        "ready": connected,
-        "isAdmin": false,
-        "allowedNamespaces": [],
-        "resourcesToShow": [],
-        "knownResources": [],
-        "isGlobalWatchEnabled": false,
+        "ready": connected && !accessibility.known_resources.is_empty(),
+        "isAdmin": accessibility.is_admin,
+        "allowedNamespaces": accessibility.allowed_namespaces,
+        "resourcesToShow": accessibility.resources_to_show,
+        "knownResources": accessibility.known_resources,
+        "isGlobalWatchEnabled": accessibility.is_global_watch_enabled,
     })
 }
 
@@ -593,8 +680,42 @@ mod tests {
 
         assert_eq!(entity["status"]["phase"], "disconnected");
         assert_eq!(entity["status"]["active"], false);
-        assert_eq!(cluster_state(false)["disconnected"], true);
-        assert_eq!(cluster_state(true)["disconnected"], false);
+        assert_eq!(cluster_state(false, None)["disconnected"], true);
+        assert_eq!(cluster_state(true, None)["disconnected"], false);
+    }
+
+    #[test]
+    fn cluster_state_carries_the_accessibility_answer() {
+        let accessibility = ClusterAccessibility {
+            is_admin: true,
+            is_global_watch_enabled: true,
+            allowed_namespaces: vec!["team-dev".to_string()],
+            known_resources: vec![oxidelens_core::KubeApiResource {
+                kind: "Pod".to_string(),
+                group: String::new(),
+                version: "v1".to_string(),
+                api_name: "pods".to_string(),
+                namespaced: true,
+            }],
+            resources_to_show: vec!["pods".to_string()],
+        };
+
+        let state = cluster_state(true, Some(&accessibility));
+
+        assert_eq!(state["ready"], true);
+        assert_eq!(state["isAdmin"], true);
+        assert_eq!(state["isGlobalWatchEnabled"], true);
+        assert_eq!(state["allowedNamespaces"][0], "team-dev");
+        assert_eq!(state["resourcesToShow"][0], "pods");
+        assert_eq!(state["knownResources"][0]["apiName"], "pods");
+    }
+
+    #[test]
+    fn connected_clusters_without_discovery_are_not_ready() {
+        let state = cluster_state(true, None);
+
+        assert_eq!(state["ready"], false);
+        assert_eq!(state["resourcesToShow"].as_array().unwrap().len(), 0);
     }
 
     #[test]

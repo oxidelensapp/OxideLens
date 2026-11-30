@@ -27,6 +27,9 @@ const aliases: Array<{ find: RegExp; replacement: string }> = [
   { find: /^(node:)?os$/, replacement: resolve(oxide, "os-shim.ts") },
   { find: /^(node:)?path$/, replacement: resolve(oxide, "path-shim.ts") },
   { find: /^(node:)?process$/, replacement: "process/browser" },
+  // The JSON API client frames list parameters with `node:querystring`, which
+  // Vite would otherwise leave as an empty browser-external module.
+  { find: /^(node:)?querystring$/, replacement: resolve(oxide, "querystring-shim.ts") },
   { find: /^(node:)?stream$/, replacement: "stream-browserify" },
   { find: /^(node:)?timers$/, replacement: "timers-browserify" },
   { find: /^(node:)?tty$/, replacement: "tty-browserify" },

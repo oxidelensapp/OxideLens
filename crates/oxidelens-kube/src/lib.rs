@@ -6,6 +6,8 @@
 //! never leak past this boundary; callers receive `oxidelens_core` models and
 //! errors.
 
+/// Resource discovery and permission reviews for a connected cluster.
+pub mod access;
 /// Cluster connection and resource reads through `kube-rs`.
 pub mod cluster;
 /// Kubeconfig discovery over the filesystem.

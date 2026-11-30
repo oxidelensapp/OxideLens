@@ -19,7 +19,14 @@ integration. This directory supplies the browser-side substitutions:
   dependency graph starts.
 - `cluster-frame-url.ts` — same-origin cluster frame URLs carrying the cluster
   id in the query string instead of a subdomain, which Tauri custom protocols
-  do not resolve.
+  do not resolve. The id is remembered in module state and `window.name` so
+  router navigation and reloads keep the frame bound to its cluster.
+- `kube-proxy.ts` — replaces `globalThis.fetch` and routes `/api-kube/` traffic
+  to the shell's `freelens_kube_*` commands, completing responses directly and
+  turning watches into a `ReadableStream` fed by a Tauri channel.
+- `querystring-shim.ts` — `node:querystring`, which the shared JSON API client
+  uses to frame list parameters; without it Vite leaves an empty module and
+  every list request throws.
 - `fs-shim.ts`, `fs-promises-shim.ts`, `child-process-shim.ts` — permissive
   startup stubs: reads return empty values, writes are discarded, and process
   execution fails loudly. Real filesystem and process operations move to Rust
@@ -53,6 +60,7 @@ the binary runs, because Tauri embeds the resolved config at compile time.
 
 - Filesystem reads return `{}`/empty lists and writes are discarded. Stores are
   seeded and persisted through the `store-sync-*` channels, not through `conf`.
-- Cluster frames render, but their Kubernetes API requests are not proxied by
-  Rust yet, so resource lists stay empty.
+- Kubernetes requests and watches from cluster frames go through Rust, which
+  discovers resources and reviews permissions on connect. Resource views work
+  for the kinds that discovery and the permission reviews report.
 - Process execution, terminals, and extension installation need Rust commands.

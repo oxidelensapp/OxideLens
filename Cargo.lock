@@ -2557,6 +2557,7 @@ dependencies = [
 name = "oxidelens-desktop"
 version = "0.3.0"
 dependencies = [
+ "base64 0.22.1",
  "futures-util",
  "k8s-openapi",
  "oxidelens-app",
@@ -2578,6 +2579,8 @@ version = "0.3.0"
 dependencies = [
  "async-trait",
  "futures-util",
+ "http",
+ "http-body-util",
  "k8s-openapi",
  "kube",
  "md-5",
@@ -2586,6 +2589,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "tracing",
 ]
 
 [[package]]

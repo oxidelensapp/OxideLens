@@ -38,7 +38,8 @@ read-only manifest, with no Electron and no Node process at runtime.
 - [x] Populate the catalog from kubeconfig contexts and seed the renderer cluster store
 - [x] Connect and disconnect clusters through Rust with live state sync
 - [x] Render same-origin cluster frames (sidebar, overview) in the webview
-- [ ] Proxy cluster frame Kubernetes API requests through Rust
+- [x] Proxy cluster frame Kubernetes API requests through Rust, including watches
+- [x] Cluster accessibility: API discovery and permission reviews in Rust
 - [ ] Cover the remaining main-process channels (extensions, remaining persistence)
 - [ ] Theme, layout, navigation, and keyboard parity checks
 - [ ] Remove the interim shell once parity is verified

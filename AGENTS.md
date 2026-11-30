@@ -37,8 +37,9 @@ lifecycle, namespace listing, the pod table, cancellable pod log streaming, the 
 pod manifest view, and the pod details panel are implemented. Phase 2 has started: the Freelens
 renderer is vendored at `v2.1.0`, builds for the webview, and boots its root frame through the
 Tauri IPC bridge. Kubeconfig contexts populate the catalog, connect/disconnect is driven by Rust,
-and cluster frames render same-origin in the webview. Proxying cluster frame Kubernetes API
-requests through Rust and covering the remaining main-process channels are the next milestones.
+cluster frames render same-origin, and their Kubernetes API traffic (requests and watches) is
+proxied through Rust, which also discovers resources and reviews permissions for them. Covering
+the remaining main-process channels and the parity checks are the next milestones.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.
