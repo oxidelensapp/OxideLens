@@ -2486,9 +2486,11 @@ name = "oxidelens-app"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "futures-util",
  "oxidelens-core",
  "serde",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -4071,6 +4073,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "libc",
  "pin-project-lite",
  "tokio",
