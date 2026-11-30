@@ -27,6 +27,7 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 | Port-forward | `core/renderer/port-forward` | — |
 | Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |
 | Jobs and CronJobs | `core/features/workloads` | — |
+| Read-only YAML view (pods) | resource actions | x |
 | Scale, restart, delete, edit | resource actions | — |
 
 ## Config and storage

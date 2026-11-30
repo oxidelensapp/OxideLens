@@ -46,8 +46,9 @@ Key ports (grow over time):
 ### `oxidelens-kube`
 
 Implements the core ports with `kube`/`kube-client`: kubeconfig discovery (`$KUBECONFIG`, then
-`~/.kube/config`), client construction, typed reads, watch streams, log streams. All Kubernetes
-and TLS details stay here. Errors are mapped to core error types; no `kube` types leak outward.
+`~/.kube/config`), client construction, typed reads, watch streams, log streams, and read-only
+YAML rendering via `serde-saphyr`. All Kubernetes and TLS details stay here. Errors are mapped
+to core error types; no `kube` types leak outward.
 
 ### `oxidelens-app`
 

@@ -42,6 +42,15 @@ export function listPods(id: string, namespace: string): Promise<PodSummary[]> {
   return invoke<PodSummary[]>("list_pods", { id, namespace });
 }
 
+/// Returns the read-only YAML manifest of a pod.
+export function getPodManifest(
+  id: string,
+  namespace: string,
+  pod: string,
+): Promise<string> {
+  return invoke<string>("get_pod_manifest", { id, namespace, pod });
+}
+
 /// Starts streaming logs for a pod. Lines arrive as Tauri events.
 export function startPodLogs(
   streamId: string,

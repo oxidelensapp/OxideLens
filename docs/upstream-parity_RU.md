@@ -29,6 +29,7 @@
 | Port-forward | `core/renderer/port-forward` | — |
 | Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |
 | Jobs и CronJobs | `core/features/workloads` | — |
+| Read-only YAML (pod'ы) | resource actions | x |
 | Scale, restart, delete, edit | resource actions | — |
 
 ## Конфигурация и хранилище

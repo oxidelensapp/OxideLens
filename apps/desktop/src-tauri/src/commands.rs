@@ -79,6 +79,22 @@ pub async fn list_pods(
         .map_err(IpcError::from)
 }
 
+/// Returns the read-only YAML manifest of a pod.
+#[tauri::command]
+pub async fn get_pod_manifest(
+    state: State<'_, AppState>,
+    id: String,
+    namespace: String,
+    pod: String,
+) -> Result<String, IpcError> {
+    let clusters = Arc::clone(&state.clusters);
+
+    clusters
+        .pod_manifest(&ClusterId::new(id), &namespace, &pod)
+        .await
+        .map_err(IpcError::from)
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct LogLineEvent {

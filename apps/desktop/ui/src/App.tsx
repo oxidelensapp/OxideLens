@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import {
   connectCluster,
   disconnectCluster,
+  getPodManifest,
   isTauriRuntime,
   listClusters,
   listConnections,
@@ -27,6 +28,12 @@ interface LogPanel {
   streamId: string;
   namespace: string;
   pod: string;
+}
+
+interface ManifestPanel {
+  namespace: string;
+  pod: string;
+  content: string;
 }
 
 type LoadState =
@@ -117,6 +124,10 @@ export default function App() {
   const [logLoading, setLogLoading] = useState(false);
   const activeStreamRef = useRef<string | null>(null);
   const logViewRef = useRef<HTMLPreElement | null>(null);
+
+  const [manifestPanel, setManifestPanel] = useState<ManifestPanel | null>(null);
+  const [manifestError, setManifestError] = useState<string | null>(null);
+  const [manifestLoading, setManifestLoading] = useState(false);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -393,6 +404,40 @@ export default function App() {
     setLogLoading(false);
   }
 
+  async function openManifest(pod: PodSummary) {
+    if (!selectedId) {
+      return;
+    }
+
+    setManifestPanel({ namespace: pod.namespace, pod: pod.name, content: "" });
+    setManifestError(null);
+    setManifestLoading(true);
+
+    try {
+      const content = await getPodManifest(
+        selectedId,
+        pod.namespace,
+        pod.name,
+      );
+
+      setManifestPanel({
+        namespace: pod.namespace,
+        pod: pod.name,
+        content,
+      });
+    } catch (error) {
+      setManifestError(errorMessage(error));
+    } finally {
+      setManifestLoading(false);
+    }
+  }
+
+  function closeManifest() {
+    setManifestPanel(null);
+    setManifestError(null);
+    setManifestLoading(false);
+  }
+
   async function handleConnect(cluster: ClusterCandidate) {
     setConnectingId(cluster.id);
     setConnectionError(null);
@@ -409,6 +454,7 @@ export default function App() {
 
   async function handleDisconnect(cluster: ClusterCandidate) {
     closeLogs();
+    closeManifest();
 
     try {
       await disconnectCluster(cluster.id);
@@ -427,6 +473,7 @@ export default function App() {
   function handleSelect(cluster: ClusterCandidate) {
     if (cluster.id !== selectedId) {
       closeLogs();
+      closeManifest();
       setSelectedNamespace(null);
       setPods([]);
       setConnectionError(null);
@@ -666,6 +713,7 @@ export default function App() {
                             <th>Status</th>
                             <th>Restarts</th>
                             <th>Node</th>
+                            <th>Actions</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -689,12 +737,64 @@ export default function App() {
                               </td>
                               <td>{pod.restarts}</td>
                               <td className="muted">{pod.node ?? "—"}</td>
+                              <td className="row-actions">
+                                <button
+                                  type="button"
+                                  className="row-action"
+                                  title={`Show YAML for ${pod.name}`}
+                                  onClick={() => void openManifest(pod)}
+                                >
+                                  YAML
+                                </button>
+                              </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
                   )}
+                </section>
+              )}
+
+              {manifestPanel && (
+                <section className="logs-panel">
+                  <header className="logs-header">
+                    <div>
+                      <h2>Manifest</h2>
+                      <p>
+                        {manifestPanel.namespace}/{manifestPanel.pod}
+                      </p>
+                    </div>
+                    <div className="logs-actions">
+                      {manifestLoading && <span className="logs-status">loading…</span>}
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label="Close manifest"
+                        title="Close manifest"
+                        onClick={closeManifest}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          className="icon"
+                          aria-hidden="true"
+                        >
+                          <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                      </button>
+                    </div>
+                  </header>
+
+                  {manifestError && <div className="error-banner">{manifestError}</div>}
+
+                  <pre className="yaml-view">
+                    {manifestPanel.content ||
+                      (manifestLoading ? "Loading manifest…" : "Manifest is empty.")}
+                  </pre>
                 </section>
               )}
 
