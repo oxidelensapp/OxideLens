@@ -18,7 +18,7 @@ parity matrix is updated.
 - [x] Kubeconfig discovery (`$KUBECONFIG`, `~/.kube/config`) and context listing
 - [x] Connect/disconnect lifecycle with typed connection state
 - [x] Namespace listing, pod listing per namespace
-- [ ] Pod log streaming with cancellation
+- [x] Pod log streaming with cancellation
 - [ ] Read-only YAML view of a resource
 - [x] Interim UI shell: sidebar with contexts, cluster frame, resource table
 - [x] CI verification workflow (fmt, clippy, tests, renderer build)

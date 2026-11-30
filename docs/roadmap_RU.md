@@ -20,7 +20,7 @@
 - [x] Поиск kubeconfig (`$KUBECONFIG`, `~/.kube/config`) и список контекстов
 - [x] Жизненный цикл connect/disconnect с типизированным состоянием
 - [x] Список namespace'ов и pod'ов по namespace
-- [ ] Стриминг логов pod'а с отменой
+- [x] Стриминг логов pod'а с отменой
 - [ ] Read-only просмотр YAML ресурса
 - [x] Временный UI-шелл: sidebar с контекстами, cluster frame, таблица ресурсов
 - [x] CI-workflow проверок (fmt, clippy, тесты, сборка рендерера)

@@ -21,7 +21,8 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 
 | Feature | Upstream area | Status |
 | --- | --- | --- |
-| Pods list, details, logs | `core/features/pod-logs`, `kube-object` | ~ |
+| Pods list and live log stream | `core/features/pod-logs`, `kube-object` | x |
+| Pod details panel | `kube-object` | — |
 | Pod terminal (exec) | `pod-terminal`, `terminal` | — |
 | Port-forward | `core/renderer/port-forward` | — |
 | Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |

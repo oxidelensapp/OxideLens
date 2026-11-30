@@ -5,14 +5,16 @@ use std::{
 };
 
 use async_trait::async_trait;
+use futures_util::{StreamExt, io::AsyncBufReadExt, stream};
 use k8s_openapi::api::core::v1::{Namespace, Pod};
 use kube::{
     Client,
-    api::{Api, ListParams},
+    api::{Api, ListParams, LogParams},
     config::{Config, KubeConfigOptions, Kubeconfig, KubeconfigError},
 };
 use oxidelens_core::{
-    ClusterApi, ClusterCandidate, ClusterConnector, NamespaceSummary, OxideError, PodSummary,
+    ClusterApi, ClusterCandidate, ClusterConnector, LogQuery, LogStream, NamespaceSummary,
+    OxideError, PodSummary,
 };
 
 use crate::kubeconfig::resolve_kubeconfig_paths;
@@ -116,6 +118,38 @@ impl ClusterApi for KubeClusterApi {
         pods.sort_by(|left, right| left.name.cmp(&right.name));
 
         Ok(pods)
+    }
+
+    async fn log_stream(&self, query: &LogQuery) -> Result<LogStream, OxideError> {
+        let api: Api<Pod> = Api::namespaced(self.client.clone(), &query.namespace);
+        let params = LogParams {
+            container: query.container.clone(),
+            follow: query.follow,
+            tail_lines: Some(500),
+            ..LogParams::default()
+        };
+        let reader = api
+            .log_stream(&query.pod, &params)
+            .await
+            .map_err(map_api_error)?;
+        let lines = Box::pin(reader.lines());
+
+        let stream = stream::unfold(Some(lines), |state| async move {
+            let mut lines = state?;
+
+            match lines.next().await {
+                Some(Ok(line)) => Some((Ok(line), Some(lines))),
+                Some(Err(error)) => Some((
+                    Err(OxideError::unavailable(format!(
+                        "pod log stream failed: {error}"
+                    ))),
+                    None,
+                )),
+                None => None,
+            }
+        });
+
+        Ok(Box::pin(stream))
     }
 }
 

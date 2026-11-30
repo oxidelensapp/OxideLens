@@ -41,8 +41,7 @@ Key ports (grow over time):
 
 - `KubeconfigLoader` — discover kubeconfig paths and parse contexts.
 - `ClusterConnector` — establish a connection and return a `ClusterApi` handle.
-- `ClusterApi` — server version and resource queries for a connected cluster.
-- `LogStream` — open a cancellable log stream (planned).
+- `ClusterApi` — server version, resource queries, and a cancellable log stream.
 
 ### `oxidelens-kube`
 

@@ -9,11 +9,12 @@
 use std::{collections::HashMap, sync::Arc};
 
 use oxidelens_core::{
-    ClusterApi, ClusterCandidate, ClusterConnector, ClusterId, KubeconfigLoader, NamespaceSummary,
-    OxideError, PodSummary,
+    ClusterApi, ClusterCandidate, ClusterConnector, ClusterId, KubeconfigLoader, LogQuery,
+    LogStream, NamespaceSummary, OxideError, PodSummary,
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
+use tokio_util::sync::CancellationToken;
 
 /// Renderer-facing view of an established connection.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -25,9 +26,38 @@ pub struct ConnectionSnapshot {
     pub server_version: String,
 }
 
+/// An open log stream and the token that stops it.
+///
+/// The caller must stop the stream through [`ClusterService::close_logs`] when
+/// it is no longer needed. Dropping the stream also closes the upstream
+/// connection, but the service keeps the subscription until it is stopped.
+pub struct LogSession {
+    /// Identifier chosen by the caller for this stream.
+    pub stream_id: String,
+    /// Lines produced by the cluster.
+    pub stream: LogStream,
+    /// Token cancelled when the stream is stopped or the cluster disconnects.
+    pub cancellation: CancellationToken,
+}
+
+impl std::fmt::Debug for LogSession {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("LogSession")
+            .field("stream_id", &self.stream_id)
+            .field("cancelled", &self.cancellation.is_cancelled())
+            .finish_non_exhaustive()
+    }
+}
+
 struct ConnectedCluster {
     api: Arc<dyn ClusterApi>,
     snapshot: ConnectionSnapshot,
+}
+
+struct LogSubscription {
+    cluster_id: ClusterId,
+    cancellation: CancellationToken,
 }
 
 /// Cluster-related use-cases.
@@ -40,6 +70,7 @@ pub struct ClusterService {
     loader: Arc<dyn KubeconfigLoader>,
     connector: Arc<dyn ClusterConnector>,
     connections: Arc<RwLock<HashMap<ClusterId, ConnectedCluster>>>,
+    log_subscriptions: Arc<RwLock<HashMap<String, LogSubscription>>>,
 }
 
 impl ClusterService {
@@ -49,6 +80,7 @@ impl ClusterService {
             loader,
             connector,
             connections: Arc::new(RwLock::new(HashMap::new())),
+            log_subscriptions: Arc::new(RwLock::new(HashMap::new())),
         }
     }
 
@@ -103,9 +135,22 @@ impl ClusterService {
         Ok(snapshot)
     }
 
-    /// Closes the connection identified by `id`, if any.
+    /// Closes the connection identified by `id` and cancels its log streams.
     pub async fn disconnect(&self, id: &ClusterId) {
         self.connections.write().await.remove(id);
+
+        let mut subscriptions = self.log_subscriptions.write().await;
+        let stale: Vec<String> = subscriptions
+            .iter()
+            .filter(|(_, subscription)| &subscription.cluster_id == id)
+            .map(|(stream_id, _)| stream_id.clone())
+            .collect();
+
+        for stream_id in stale {
+            if let Some(subscription) = subscriptions.remove(&stream_id) {
+                subscription.cancellation.cancel();
+            }
+        }
     }
 
     /// Returns all live connections in stable display order.
@@ -153,6 +198,59 @@ impl ClusterService {
         }
 
         self.api(id).await?.list_pods(namespace).await
+    }
+
+    /// Opens a cancellable log stream for a pod in a connected cluster.
+    ///
+    /// `stream_id` is chosen by the caller so it can be registered for UI events
+    /// before the first line arrives.
+    pub async fn open_logs(
+        &self,
+        cluster_id: &ClusterId,
+        stream_id: String,
+        query: LogQuery,
+    ) -> Result<LogSession, OxideError> {
+        if stream_id.trim().is_empty() {
+            return Err(OxideError::invalid_input(
+                "log stream id must not be empty".to_string(),
+            ));
+        }
+
+        if query.namespace.trim().is_empty() || query.pod.trim().is_empty() {
+            return Err(OxideError::invalid_input(
+                "namespace and pod must not be empty".to_string(),
+            ));
+        }
+
+        let api = self.api(cluster_id).await?;
+        let stream = api.log_stream(&query).await?;
+        let cancellation = CancellationToken::new();
+        let subscription = LogSubscription {
+            cluster_id: cluster_id.clone(),
+            cancellation: cancellation.clone(),
+        };
+
+        if let Some(previous) = self
+            .log_subscriptions
+            .write()
+            .await
+            .insert(stream_id.clone(), subscription)
+        {
+            previous.cancellation.cancel();
+        }
+
+        Ok(LogSession {
+            stream_id,
+            stream,
+            cancellation,
+        })
+    }
+
+    /// Stops a log stream, if it is still registered.
+    pub async fn close_logs(&self, stream_id: &str) {
+        if let Some(subscription) = self.log_subscriptions.write().await.remove(stream_id) {
+            subscription.cancellation.cancel();
+        }
     }
 
     async fn api(&self, id: &ClusterId) -> Result<Arc<dyn ClusterApi>, OxideError> {
@@ -227,6 +325,22 @@ mod tests {
                 .filter(|pod| pod.namespace == namespace)
                 .cloned()
                 .collect())
+        }
+
+        async fn log_stream(&self, _query: &LogQuery) -> Result<LogStream, OxideError> {
+            Ok(Box::pin(futures_util::stream::iter(vec![
+                Ok("line one".to_string()),
+                Ok("line two".to_string()),
+            ])))
+        }
+    }
+
+    fn log_query() -> LogQuery {
+        LogQuery {
+            namespace: "team-dev".to_string(),
+            pod: "api-0".to_string(),
+            container: None,
+            follow: true,
         }
     }
 
@@ -381,6 +495,88 @@ mod tests {
         let error = service.list_pods(&id, "  ").await.unwrap_err();
 
         assert_eq!(error.message(), "namespace must not be empty");
+    }
+
+    #[tokio::test]
+    async fn streams_log_lines_and_stops_the_session() {
+        use futures_util::StreamExt;
+
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let mut session = service
+            .open_logs(&id, "stream-1".to_string(), log_query())
+            .await
+            .unwrap();
+
+        assert_eq!(session.stream.next().await.unwrap().unwrap(), "line one");
+        assert_eq!(session.stream.next().await.unwrap().unwrap(), "line two");
+        assert!(session.stream.next().await.is_none());
+
+        service.close_logs("stream-1").await;
+        assert!(session.cancellation.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn reusing_a_stream_id_cancels_the_previous_stream() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let first = service
+            .open_logs(&id, "stream-1".to_string(), log_query())
+            .await
+            .unwrap();
+        let _second = service
+            .open_logs(&id, "stream-1".to_string(), log_query())
+            .await
+            .unwrap();
+
+        assert!(first.cancellation.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn disconnecting_cancels_cluster_log_streams() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+        let session = service
+            .open_logs(&id, "stream-1".to_string(), log_query())
+            .await
+            .unwrap();
+
+        service.disconnect(&id).await;
+
+        assert!(session.cancellation.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn rejects_invalid_log_queries() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let empty_stream = service
+            .open_logs(&id, "  ".to_string(), log_query())
+            .await
+            .unwrap_err();
+        assert_eq!(empty_stream.message(), "log stream id must not be empty");
+
+        let empty_pod = service
+            .open_logs(
+                &id,
+                "stream-1".to_string(),
+                LogQuery {
+                    namespace: "team-dev".to_string(),
+                    pod: "  ".to_string(),
+                    container: None,
+                    follow: true,
+                },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(empty_pod.message(), "namespace and pod must not be empty");
     }
 
     #[tokio::test]

@@ -2486,9 +2486,11 @@ name = "oxidelens-app"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "futures-util",
  "oxidelens-core",
  "serde",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -2496,6 +2498,7 @@ name = "oxidelens-core"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "futures-core",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -2505,6 +2508,7 @@ dependencies = [
 name = "oxidelens-desktop"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "k8s-openapi",
  "oxidelens-app",
  "oxidelens-core",
@@ -2514,6 +2518,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tokio",
+ "tokio-util",
  "tracing",
  "tracing-subscriber",
 ]
@@ -2523,6 +2528,7 @@ name = "oxidelens-kube"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "futures-util",
  "k8s-openapi",
  "kube",
  "oxidelens-core",
@@ -4069,6 +4075,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "libc",
  "pin-project-lite",
  "tokio",

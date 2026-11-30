@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 
 import {
   connectCluster,
@@ -8,14 +9,25 @@ import {
   listConnections,
   listNamespaces,
   listPods,
+  startPodLogs,
+  stopPodLogs,
 } from "./api";
 import {
   isIpcError,
   type ClusterCandidate,
   type ConnectionSnapshot,
+  type LogEndedEvent,
+  type LogErrorEvent,
+  type LogLineEvent,
   type NamespaceSummary,
   type PodSummary,
 } from "./types";
+
+interface LogPanel {
+  streamId: string;
+  namespace: string;
+  pod: string;
+}
 
 type LoadState =
   | { status: "loading" }
@@ -99,6 +111,13 @@ export default function App() {
   const [podsError, setPodsError] = useState<string | null>(null);
   const [podsReloadToken, setPodsReloadToken] = useState(0);
 
+  const [logPanel, setLogPanel] = useState<LogPanel | null>(null);
+  const [logLines, setLogLines] = useState<string[]>([]);
+  const [logError, setLogError] = useState<string | null>(null);
+  const [logLoading, setLogLoading] = useState(false);
+  const activeStreamRef = useRef<string | null>(null);
+  const logViewRef = useRef<HTMLPreElement | null>(null);
+
   const refresh = useCallback(async () => {
     setRefreshing(true);
 
@@ -139,6 +158,82 @@ export default function App() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) {
+      return;
+    }
+
+    const unlisteners: Array<() => void> = [];
+    let disposed = false;
+
+    const register = async () => {
+      const unlistenLine = await listen<LogLineEvent>("pod-log-line", (event) => {
+        if (event.payload.streamId !== activeStreamRef.current) {
+          return;
+        }
+
+        setLogLines((current) => {
+          const next = [...current, event.payload.line];
+
+          return next.length > 2000 ? next.slice(next.length - 2000) : next;
+        });
+      });
+      const unlistenError = await listen<LogErrorEvent>("pod-log-error", (event) => {
+        if (event.payload.streamId !== activeStreamRef.current) {
+          return;
+        }
+
+        setLogError(event.payload.message);
+        setLogLoading(false);
+      });
+      const unlistenEnded = await listen<LogEndedEvent>("pod-log-ended", (event) => {
+        if (event.payload.streamId !== activeStreamRef.current) {
+          return;
+        }
+
+        activeStreamRef.current = null;
+        setLogLoading(false);
+      });
+
+      if (disposed) {
+        unlistenLine();
+        unlistenError();
+        unlistenEnded();
+      } else {
+        unlisteners.push(unlistenLine, unlistenError, unlistenEnded);
+      }
+    };
+
+    void register();
+
+    return () => {
+      disposed = true;
+
+      for (const unlisten of unlisteners) {
+        unlisten();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const view = logViewRef.current;
+
+    if (view) {
+      view.scrollTop = view.scrollHeight;
+    }
+  }, [logLines]);
+
+  useEffect(
+    () => () => {
+      const streamId = activeStreamRef.current;
+
+      if (streamId) {
+        void stopPodLogs(streamId).catch(() => undefined);
+      }
+    },
+    [],
+  );
 
   const clusters = state.status === "ready" ? state.clusters : [];
   const selected = clusters.find((cluster) => cluster.id === selectedId) ?? null;
@@ -237,6 +332,67 @@ export default function App() {
     };
   }, [selectedId, selectedNamespace, selectedConnection, podsReloadToken]);
 
+  function stopCurrentLogs() {
+    const streamId = activeStreamRef.current;
+
+    activeStreamRef.current = null;
+
+    if (streamId) {
+      void stopPodLogs(streamId).catch(() => undefined);
+    }
+  }
+
+  async function openLogs(pod: PodSummary) {
+    if (!selectedId) {
+      return;
+    }
+
+    stopCurrentLogs();
+
+    const streamId = `logs-${crypto.randomUUID()}`;
+
+    activeStreamRef.current = streamId;
+    setLogPanel({ streamId, namespace: pod.namespace, pod: pod.name });
+    setLogLines([]);
+    setLogError(null);
+    setLogLoading(true);
+
+    try {
+      await startPodLogs(streamId, selectedId, pod.namespace, pod.name, null, true);
+    } catch (error) {
+      setLogError(errorMessage(error));
+      setLogLoading(false);
+
+      if (activeStreamRef.current === streamId) {
+        activeStreamRef.current = null;
+      }
+    }
+  }
+
+  async function stopLogs() {
+    const streamId = activeStreamRef.current;
+
+    activeStreamRef.current = null;
+
+    if (streamId) {
+      try {
+        await stopPodLogs(streamId);
+      } catch (error) {
+        setLogError(errorMessage(error));
+      }
+    }
+
+    setLogLoading(false);
+  }
+
+  function closeLogs() {
+    stopCurrentLogs();
+    setLogPanel(null);
+    setLogLines([]);
+    setLogError(null);
+    setLogLoading(false);
+  }
+
   async function handleConnect(cluster: ClusterCandidate) {
     setConnectingId(cluster.id);
     setConnectionError(null);
@@ -252,6 +408,8 @@ export default function App() {
   }
 
   async function handleDisconnect(cluster: ClusterCandidate) {
+    closeLogs();
+
     try {
       await disconnectCluster(cluster.id);
       setConnections((current) => {
@@ -268,6 +426,7 @@ export default function App() {
 
   function handleSelect(cluster: ClusterCandidate) {
     if (cluster.id !== selectedId) {
+      closeLogs();
       setSelectedNamespace(null);
       setPods([]);
       setConnectionError(null);
@@ -512,7 +671,16 @@ export default function App() {
                         <tbody>
                           {pods.map((pod) => (
                             <tr key={`${pod.namespace}/${pod.name}`}>
-                              <td className="mono strong">{pod.name}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="pod-link mono"
+                                  title={`Show logs for ${pod.name}`}
+                                  onClick={() => void openLogs(pod)}
+                                >
+                                  {pod.name}
+                                </button>
+                              </td>
                               <td>
                                 {pod.readyContainers}/{pod.totalContainers}
                               </td>
@@ -527,6 +695,59 @@ export default function App() {
                       </table>
                     </div>
                   )}
+                </section>
+              )}
+
+              {logPanel && (
+                <section className="logs-panel">
+                  <header className="logs-header">
+                    <div>
+                      <h2>Logs</h2>
+                      <p>
+                        {logPanel.namespace}/{logPanel.pod}
+                      </p>
+                    </div>
+                    <div className="logs-actions">
+                      {logLoading && <span className="logs-status">streaming…</span>}
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => void stopLogs()}
+                        disabled={!logLoading && activeStreamRef.current === null}
+                      >
+                        Stop
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label="Close logs"
+                        title="Close logs"
+                        onClick={closeLogs}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          className="icon"
+                          aria-hidden="true"
+                        >
+                          <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                      </button>
+                    </div>
+                  </header>
+
+                  {logError && <div className="error-banner">{logError}</div>}
+
+                  <pre className="log-view" ref={logViewRef}>
+                    {logLines.length > 0
+                      ? logLines.join("\n")
+                      : logLoading
+                        ? "Waiting for log lines…"
+                        : "No log lines."}
+                  </pre>
                 </section>
               )}
             </section>
