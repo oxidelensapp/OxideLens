@@ -11,7 +11,7 @@
 
 | Функция | Область апстрима | Статус |
 | --- | --- | --- |
-| Поиск kubeconfig и список контекстов | `core/features/add-cluster`, cluster manager | ~ |
+| Поиск kubeconfig и список контекстов | `core/features/add-cluster`, cluster manager | x |
 | Жизненный цикл connect/disconnect | main cluster manager | ~ |
 | Cluster sidebar и статус | `cluster-sidebar`, `core/renderer/frames` | — |
 | Фильтрация по namespace | `core/features/namespace-filtering` | — |

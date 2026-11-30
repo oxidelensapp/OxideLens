@@ -15,9 +15,9 @@
 
 ## Этап 1 — Фундамент и первый вертикальный срез (в работе)
 
-- [ ] Cargo workspace: `oxidelens-core`, `oxidelens-kube`, `oxidelens-app`, `apps/desktop`
-- [ ] Tauri-шелл: запускается, загружает рендерер, отдаёт типизированные команды
-- [ ] Поиск kubeconfig (`$KUBECONFIG`, `~/.kube/config`) и список контекстов
+- [x] Cargo workspace: `oxidelens-core`, `oxidelens-kube`, `oxidelens-app`, `apps/desktop`
+- [x] Tauri-шелл: запускается, загружает рендерер, отдаёт типизированные команды
+- [x] Поиск kubeconfig (`$KUBECONFIG`, `~/.kube/config`) и список контекстов
 - [ ] Жизненный цикл connect/disconnect с типизированным состоянием
 - [ ] Список namespace'ов и pod'ов по namespace
 - [ ] Стриминг логов pod'а с отменой

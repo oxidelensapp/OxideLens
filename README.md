@@ -39,10 +39,13 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Desktop app (Tauri + Vite)
-cd apps/desktop/ui && npm install
-cd .. && cargo tauri dev   # or: cargo run --manifest-path apps/desktop/Cargo.toml
+# Desktop app (Tauri + Vite). Two terminals:
+cd apps/desktop/ui && npm install && npm run dev
+cargo run -p oxidelens-desktop
 ```
+
+The debug build loads the Vite dev server (`http://localhost:5173`), so start it first. Release
+builds embed `apps/desktop/ui/dist`; run `npm run build` before `cargo build --release`.
 
 ## License and attribution
 
