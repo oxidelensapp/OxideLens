@@ -2,15 +2,17 @@
 // Generates the OxideLens application icon without external dependencies.
 // Usage: node scripts/generate-icon.mjs
 
-import { deflateSync } from "node:zlib";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { deflateSync } from "node:zlib";
 
 const SIZE = 1024;
 const OUTPUT = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../apps/desktop/icons/icon.png",
+  "../apps/desktop/src-tauri/icons/icon.png",
 );
 
 const crcTable = new Uint32Array(256);
@@ -110,3 +112,42 @@ const png = Buffer.concat([
 mkdirSync(dirname(OUTPUT), { recursive: true });
 writeFileSync(OUTPUT, png);
 console.log(`wrote ${OUTPUT} (${png.length} bytes)`);
+
+if (process.platform === "darwin") {
+  const ICNS = OUTPUT.replace(/\.png$/, ".icns");
+  const workspace = mkdtempSync(join(tmpdir(), "oxidelens-icon-"));
+  const iconset = join(workspace, "icon.iconset");
+
+  mkdirSync(iconset);
+
+  try {
+    for (const size of [16, 32, 128, 256, 512]) {
+      for (const scale of [1, 2]) {
+        const pixels = size * scale;
+        const suffix = scale === 1 ? "" : "@2x";
+
+        execFileSync(
+          "sips",
+          [
+            "-z",
+            String(pixels),
+            String(pixels),
+            OUTPUT,
+            "--out",
+            join(iconset, `icon_${size}x${size}${suffix}.png`),
+          ],
+          { stdio: "ignore" },
+        );
+      }
+    }
+
+    execFileSync("iconutil", ["-c", "icns", iconset, "-o", ICNS], {
+      stdio: "inherit",
+    });
+    console.log(`wrote ${ICNS}`);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+} else {
+  console.warn("skipping .icns generation: requires macOS sips and iconutil");
+}

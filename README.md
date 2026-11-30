@@ -1,5 +1,8 @@
 # OxideLens
 
+[![CI](https://github.com/tox1koman/OxideLens/actions/workflows/ci.yml/badge.svg)](https://github.com/tox1koman/OxideLens/actions/workflows/ci.yml)
+[![Release](https://github.com/tox1koman/OxideLens/actions/workflows/release.yml/badge.svg)](https://github.com/tox1koman/OxideLens/actions/workflows/release.yml)
+
 OxideLens is a Rust reimplementation of the [Freelens](https://github.com/freelensapp/freelens)
 Kubernetes IDE (the maintained OpenLens fork). It targets full feature parity with the same
 user interface, but with a Rust core and a Tauri shell instead of Electron and Node.js.
@@ -15,7 +18,7 @@ the Kubernetes client, cluster lifecycle, and data processing into Rust.
 ## Architecture
 
 ```
-apps/desktop        Tauri shell + React renderer (IPC commands, capabilities)
+apps/desktop        Tauri shell (src-tauri) + React renderer (ui)
 crates/oxidelens-app    application services (use-cases)
 crates/oxidelens-core   domain model, ports, errors (no I/O)
 crates/oxidelens-kube   kube-rs adapters (kubeconfig, clients, readers)
@@ -46,6 +49,12 @@ cargo run -p oxidelens-desktop
 
 The debug build loads the Vite dev server (`http://localhost:5173`), so start it first. Release
 builds embed `apps/desktop/ui/dist`; run `npm run build` before `cargo build --release`.
+
+## Releases
+
+Stable macOS builds are published from SemVer tags (`vX.Y.Z`) to
+[GitHub Releases](https://github.com/tox1koman/OxideLens/releases). Tagging and
+version rules are documented in [`docs/releasing.md`](docs/releasing.md).
 
 ## License and attribution
 

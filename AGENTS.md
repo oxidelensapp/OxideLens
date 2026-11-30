@@ -47,7 +47,9 @@ crates/
   oxidelens-kube/   kube-rs adapters: kubeconfig discovery, client factory, resource readers.
   oxidelens-app/    Application services/use-cases orchestrating core ports.
 apps/
-  desktop/          Tauri shell (Rust) + React renderer, IPC commands, capabilities.
+  desktop/
+    src-tauri/      Tauri shell (Rust), IPC commands, capabilities, bundling.
+    ui/             React renderer (Vite), typed bridge to the shell.
 docs/               Architecture, roadmap, parity matrix (EN + _RU).
 reference/          Local, git-ignored checkout of upstream Freelens. Never committed.
 ```
@@ -146,6 +148,9 @@ speaking a versioned protocol to the Rust core. Until then:
   branch after merge only if it has no follow-up work.
 - Never commit secrets, `.env*`, kubeconfigs, or the `reference/` checkout.
 - `.gitignore` is authoritative; review `git status` and stage explicit paths.
+- Releases are cut from `main` only: bump the workspace and renderer versions,
+  merge a `chore(release): vX.Y.Z` commit, then push an annotated `vX.Y.Z` tag.
+  Tags must be strict SemVer and match the versions; see `docs/releasing.md`.
 
 ## 10. Documentation
 

@@ -4,7 +4,7 @@ members = [
     "crates/oxidelens-core",
     "crates/oxidelens-kube",
     "crates/oxidelens-app",
-    "apps/desktop",
+    "apps/desktop/src-tauri",
 ]
 
 [workspace.package]

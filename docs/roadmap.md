@@ -21,6 +21,8 @@ parity matrix is updated.
 - [ ] Pod log streaming with cancellation
 - [ ] Read-only YAML view of a resource
 - [x] Interim UI shell: sidebar with contexts, cluster frame, resource table
+- [x] CI verification workflow (fmt, clippy, tests, renderer build)
+- [x] Tag-driven GitHub Releases for strict SemVer tags (`vX.Y.Z`)
 - [ ] Unit/integration tests with fixtures; `fmt`, `clippy -D warnings`, `cargo test` green
 
 Exit criteria: launch the app against a real cluster, browse namespaces/pods, open logs and a
