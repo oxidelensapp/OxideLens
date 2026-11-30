@@ -397,6 +397,7 @@ mod tests {
                 phase: "Running".to_string(),
                 ready_containers: 1,
                 total_containers: 1,
+                containers: vec!["api".to_string()],
                 restarts: 0,
                 node: Some("node-a".to_string()),
             }],

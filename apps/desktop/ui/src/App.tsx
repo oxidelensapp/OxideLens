@@ -28,6 +28,8 @@ interface LogPanel {
   streamId: string;
   namespace: string;
   pod: string;
+  containers: string[];
+  container: string | null;
 }
 
 interface ManifestPanel {
@@ -353,7 +355,12 @@ export default function App() {
     }
   }
 
-  async function openLogs(pod: PodSummary) {
+  async function openLogsFor(
+    namespace: string,
+    pod: string,
+    containers: string[],
+    container: string | null,
+  ) {
     if (!selectedId) {
       return;
     }
@@ -363,13 +370,13 @@ export default function App() {
     const streamId = `logs-${crypto.randomUUID()}`;
 
     activeStreamRef.current = streamId;
-    setLogPanel({ streamId, namespace: pod.namespace, pod: pod.name });
+    setLogPanel({ streamId, namespace, pod, containers, container });
     setLogLines([]);
     setLogError(null);
     setLogLoading(true);
 
     try {
-      await startPodLogs(streamId, selectedId, pod.namespace, pod.name, null, true);
+      await startPodLogs(streamId, selectedId, namespace, pod, container, true);
     } catch (error) {
       setLogError(errorMessage(error));
       setLogLoading(false);
@@ -378,6 +385,12 @@ export default function App() {
         activeStreamRef.current = null;
       }
     }
+  }
+
+  async function openLogs(pod: PodSummary) {
+    const container = pod.containers.length > 0 ? pod.containers[0]! : null;
+
+    await openLogsFor(pod.namespace, pod.name, pod.containers, container);
   }
 
   async function stopLogs() {
@@ -808,6 +821,28 @@ export default function App() {
                       </p>
                     </div>
                     <div className="logs-actions">
+                      {logPanel.containers.length > 1 && (
+                        <select
+                          className="container-select"
+                          aria-label="Container"
+                          value={logPanel.container ?? ""}
+                          onChange={(event) => {
+                            const container = event.target.value || null;
+                            void openLogsFor(
+                              logPanel.namespace,
+                              logPanel.pod,
+                              logPanel.containers,
+                              container,
+                            );
+                          }}
+                        >
+                          {logPanel.containers.map((container) => (
+                            <option key={container} value={container}>
+                              {container}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                       {logLoading && <span className="logs-status">streaming…</span>}
                       <button
                         type="button"

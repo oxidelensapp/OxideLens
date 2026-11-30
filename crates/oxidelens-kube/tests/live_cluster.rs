@@ -82,7 +82,7 @@ async fn exercises_namespaces_pods_logs_and_manifest() {
         }
     }
 
-    let mut located = None;
+    let mut located: Option<(String, String, Option<String>)> = None;
     for namespace in order {
         let pods = tokio::time::timeout(REQUEST_TIMEOUT, api.list_pods(&namespace))
             .await
@@ -96,12 +96,12 @@ async fn exercises_namespaces_pods_logs_and_manifest() {
             .find(|pod| pod.phase == "Running")
             .or_else(|| pods.first())
         {
-            located = Some((namespace, pod.name.clone()));
+            located = Some((namespace, pod.name.clone(), pod.containers.first().cloned()));
             break;
         }
     }
 
-    let Some((namespace, pod)) = located else {
+    let Some((namespace, pod, container)) = located else {
         panic!("cluster {context:?} has no pods in any listed namespace");
     };
 
@@ -121,7 +121,7 @@ async fn exercises_namespaces_pods_logs_and_manifest() {
     let query = LogQuery {
         namespace: namespace.clone(),
         pod: pod.clone(),
-        container: None,
+        container,
         follow: false,
     };
     let mut stream = tokio::time::timeout(REQUEST_TIMEOUT, api.log_stream(&query))

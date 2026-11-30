@@ -184,6 +184,16 @@ fn pod_summary(pod: Pod) -> Option<PodSummary> {
         .iter()
         .map(|container| container.restart_count.max(0) as u32)
         .sum();
+    let (containers, node) = match pod.spec {
+        Some(spec) => (
+            spec.containers
+                .into_iter()
+                .map(|container| container.name)
+                .collect(),
+            spec.node_name,
+        ),
+        None => (Vec::new(), None),
+    };
 
     Some(PodSummary {
         name,
@@ -191,8 +201,9 @@ fn pod_summary(pod: Pod) -> Option<PodSummary> {
         phase: status.phase.unwrap_or_else(|| "Unknown".to_string()),
         ready_containers,
         total_containers,
+        containers,
         restarts,
-        node: pod.spec.and_then(|spec| spec.node_name),
+        node,
     })
 }
 
@@ -371,7 +382,13 @@ users: []
     fn summarises_pod_readiness_and_restarts() {
         let pod: Pod = serde_json::from_value(serde_json::json!({
             "metadata": { "name": "api-0", "namespace": "team-dev" },
-            "spec": { "nodeName": "node-a" },
+            "spec": {
+                "nodeName": "node-a",
+                "containers": [
+                    { "name": "api", "image": "api:1" },
+                    { "name": "sidecar", "image": "proxy:1" }
+                ]
+            },
             "status": {
                 "phase": "Running",
                 "containerStatuses": [
@@ -389,6 +406,7 @@ users: []
         assert_eq!(summary.phase, "Running");
         assert_eq!(summary.ready_containers, 1);
         assert_eq!(summary.total_containers, 2);
+        assert_eq!(summary.containers, ["api", "sidecar"]);
         assert_eq!(summary.restarts, 3);
         assert_eq!(summary.node.as_deref(), Some("node-a"));
     }
@@ -405,6 +423,7 @@ users: []
         assert_eq!(summary.namespace, "default");
         assert_eq!(summary.phase, "Unknown");
         assert_eq!(summary.total_containers, 0);
+        assert!(summary.containers.is_empty());
         assert_eq!(summary.node, None);
     }
 

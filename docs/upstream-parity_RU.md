@@ -23,7 +23,7 @@
 
 | Функция | Область апстрима | Статус |
 | --- | --- | --- |
-| Список pod'ов и live-логи | `core/features/pod-logs`, `kube-object` | x |
+| Список pod'ов, live-логи, выбор контейнера | `core/features/pod-logs`, `kube-object` | x |
 | Панель деталей pod'а | `kube-object` | — |
 | Терминал pod'а (exec) | `pod-terminal`, `terminal` | — |
 | Port-forward | `core/renderer/port-forward` | — |
