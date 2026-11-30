@@ -27,7 +27,7 @@ reference/
 !.vscode/settings.json
 
 # Logs and scratch
-logs/
+/logs/
 *.log
 
 # Secrets — never commit
