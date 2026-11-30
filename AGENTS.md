@@ -125,7 +125,9 @@ speaking a versioned protocol to the Rust core. Until then:
 
 - Every crate has unit tests. Pure domain logic is tested without I/O.
 - Kubernetes adapters are tested with fixture kubeconfigs and, where useful, `kube`'s mock
-  client. No test may require a live cluster by default.
+  client. No test may require a live cluster by default. Live checks are marked `#[ignore]` and
+  run explicitly: `OXIDELENS_LIVE_CONTEXT=<context> cargo test -p oxidelens-kube --test
+  live_cluster -- --ignored`.
 - Application services are tested with fake ports (in-memory implementations).
 - Tauri commands are tested at the service level; do not spin up a webview in tests.
 - Test names describe behaviour: `returns_error_when_context_is_missing`.

@@ -119,7 +119,9 @@ desktop -> oxidelens-app -> oxidelens-core
 
 - В каждом крейте есть юнит-тесты. Чистая доменная логика тестируется без I/O.
 - Адаптеры Kubernetes тестируются на фикстурах kubeconfig и, где полезно, на mock-клиенте
-  `kube`. Ни один тест по умолчанию не требует живого кластера.
+  `kube`. Ни один тест по умолчанию не требует живого кластера. Живые проверки помечены
+  `#[ignore]` и запускаются явно: `OXIDELENS_LIVE_CONTEXT=<context> cargo test -p oxidelens-kube
+  --test live_cluster -- --ignored`.
 - Прикладные сервисы тестируются на фейковых портах (in-memory реализации).
 - Команды Tauri тестируются на уровне сервисов; webview в тестах не поднимаем.
 - Имена тестов описывают поведение: `returns_error_when_context_is_missing`.
