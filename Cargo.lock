@@ -2483,7 +2483,7 @@ dependencies = [
 
 [[package]]
 name = "oxidelens-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -2495,7 +2495,7 @@ dependencies = [
 
 [[package]]
 name = "oxidelens-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "futures-core",
@@ -2506,7 +2506,7 @@ dependencies = [
 
 [[package]]
 name = "oxidelens-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures-util",
  "k8s-openapi",
@@ -2525,7 +2525,7 @@ dependencies = [
 
 [[package]]
 name = "oxidelens-kube"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "futures-util",
