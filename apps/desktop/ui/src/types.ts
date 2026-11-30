@@ -33,6 +33,57 @@ export interface PodSummary {
   node: string | null;
 }
 
+/// Controller that owns a pod.
+export interface PodOwner {
+  kind: string;
+  name: string;
+}
+
+/// Container state inside a pod.
+export interface PodContainerDetail {
+  name: string;
+  image: string;
+  ready: boolean;
+  restartCount: number;
+  state: string;
+  startedAt: string | null;
+}
+
+/// Condition reported in the pod status.
+export interface PodCondition {
+  kind: string;
+  status: string;
+  reason: string | null;
+  message: string | null;
+  lastTransitionTime: string | null;
+}
+
+/// Event that references a pod.
+export interface PodEvent {
+  eventType: string;
+  reason: string;
+  message: string;
+  count: number;
+  lastTimestamp: string | null;
+}
+
+/// Detailed, read-only view of a pod.
+export interface PodDetail {
+  name: string;
+  namespace: string;
+  phase: string;
+  node: string | null;
+  podIp: string | null;
+  hostIp: string | null;
+  qosClass: string | null;
+  startTime: string | null;
+  owner: PodOwner | null;
+  labels: Record<string, string>;
+  containers: PodContainerDetail[];
+  conditions: PodCondition[];
+  events: PodEvent[];
+}
+
 /// Event payload emitted for each pod log line.
 export interface LogLineEvent {
   streamId: string;

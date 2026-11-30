@@ -4,6 +4,7 @@ import type {
   ClusterCandidate,
   ConnectionSnapshot,
   NamespaceSummary,
+  PodDetail,
   PodSummary,
 } from "./types";
 
@@ -40,6 +41,15 @@ export function listNamespaces(id: string): Promise<NamespaceSummary[]> {
 /// Lists pods in a namespace of a connected cluster.
 export function listPods(id: string, namespace: string): Promise<PodSummary[]> {
   return invoke<PodSummary[]>("list_pods", { id, namespace });
+}
+
+/// Returns details, containers, conditions, and recent events for a pod.
+export function getPodDetail(
+  id: string,
+  namespace: string,
+  pod: string,
+): Promise<PodDetail> {
+  return invoke<PodDetail>("get_pod_detail", { id, namespace, pod });
 }
 
 /// Returns the read-only YAML manifest of a pod.

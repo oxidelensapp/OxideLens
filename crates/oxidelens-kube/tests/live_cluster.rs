@@ -118,6 +118,22 @@ async fn exercises_namespaces_pods_logs_and_manifest() {
     assert!(manifest.contains("kind: Pod"), "{manifest}");
     assert!(manifest.contains(&format!("name: {pod}")), "{manifest}");
 
+    let detail = tokio::time::timeout(REQUEST_TIMEOUT, api.pod_detail(&namespace, &pod))
+        .await
+        .expect("pod detail request timed out")
+        .unwrap_or_else(|error| {
+            panic!(
+                "pod detail request for {namespace}/{pod} failed: {}",
+                error.message()
+            )
+        });
+    assert_eq!(detail.name, pod);
+    assert_eq!(detail.namespace, namespace);
+    assert!(
+        !detail.containers.is_empty(),
+        "pod detail reported no containers"
+    );
+
     let query = LogQuery {
         namespace: namespace.clone(),
         pod: pod.clone(),

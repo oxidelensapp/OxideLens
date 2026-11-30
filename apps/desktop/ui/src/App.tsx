@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import {
   connectCluster,
   disconnectCluster,
+  getPodDetail,
   getPodManifest,
   isTauriRuntime,
   listClusters,
@@ -21,6 +22,7 @@ import {
   type LogErrorEvent,
   type LogLineEvent,
   type NamespaceSummary,
+  type PodDetail,
   type PodSummary,
 } from "./types";
 
@@ -36,6 +38,12 @@ interface ManifestPanel {
   namespace: string;
   pod: string;
   content: string;
+}
+
+interface DetailPanel {
+  namespace: string;
+  pod: string;
+  detail: PodDetail | null;
 }
 
 type LoadState =
@@ -65,6 +73,16 @@ function initials(value: string): string {
 
 function phaseClass(phase: string): string {
   return `phase phase-${phase.toLowerCase()}`;
+}
+
+function formatTimestamp(value: string | null): string {
+  if (!value) {
+    return "—";
+  }
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
 function RefreshIcon({ spinning }: { spinning: boolean }) {
@@ -130,6 +148,10 @@ export default function App() {
   const [manifestPanel, setManifestPanel] = useState<ManifestPanel | null>(null);
   const [manifestError, setManifestError] = useState<string | null>(null);
   const [manifestLoading, setManifestLoading] = useState(false);
+
+  const [detailPanel, setDetailPanel] = useState<DetailPanel | null>(null);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -451,6 +473,32 @@ export default function App() {
     setManifestLoading(false);
   }
 
+  async function openDetail(pod: PodSummary) {
+    if (!selectedId) {
+      return;
+    }
+
+    setDetailPanel({ namespace: pod.namespace, pod: pod.name, detail: null });
+    setDetailError(null);
+    setDetailLoading(true);
+
+    try {
+      const detail = await getPodDetail(selectedId, pod.namespace, pod.name);
+
+      setDetailPanel({ namespace: pod.namespace, pod: pod.name, detail });
+    } catch (error) {
+      setDetailError(errorMessage(error));
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  function closeDetail() {
+    setDetailPanel(null);
+    setDetailError(null);
+    setDetailLoading(false);
+  }
+
   async function handleConnect(cluster: ClusterCandidate) {
     setConnectingId(cluster.id);
     setConnectionError(null);
@@ -468,6 +516,7 @@ export default function App() {
   async function handleDisconnect(cluster: ClusterCandidate) {
     closeLogs();
     closeManifest();
+    closeDetail();
 
     try {
       await disconnectCluster(cluster.id);
@@ -487,6 +536,7 @@ export default function App() {
     if (cluster.id !== selectedId) {
       closeLogs();
       closeManifest();
+      closeDetail();
       setSelectedNamespace(null);
       setPods([]);
       setConnectionError(null);
@@ -754,6 +804,14 @@ export default function App() {
                                 <button
                                   type="button"
                                   className="row-action"
+                                  title={`Show details for ${pod.name}`}
+                                  onClick={() => void openDetail(pod)}
+                                >
+                                  Details
+                                </button>
+                                <button
+                                  type="button"
+                                  className="row-action"
                                   title={`Show YAML for ${pod.name}`}
                                   onClick={() => void openManifest(pod)}
                                 >
@@ -765,6 +823,194 @@ export default function App() {
                         </tbody>
                       </table>
                     </div>
+                  )}
+                </section>
+              )}
+
+              {detailPanel && (
+                <section className="logs-panel">
+                  <header className="logs-header">
+                    <div>
+                      <h2>Pod details</h2>
+                      <p>
+                        {detailPanel.namespace}/{detailPanel.pod}
+                      </p>
+                    </div>
+                    <div className="logs-actions">
+                      {detailLoading && <span className="logs-status">loading…</span>}
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label="Close details"
+                        title="Close details"
+                        onClick={closeDetail}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          className="icon"
+                          aria-hidden="true"
+                        >
+                          <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                      </button>
+                    </div>
+                  </header>
+
+                  {detailError && <div className="error-banner">{detailError}</div>}
+
+                  {detailPanel.detail ? (
+                    <div className="detail-body">
+                      <dl className="detail-grid">
+                        <div>
+                          <dt>Phase</dt>
+                          <dd>
+                            <span className={phaseClass(detailPanel.detail.phase)}>
+                              {detailPanel.detail.phase}
+                            </span>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>Node</dt>
+                          <dd className="mono">{detailPanel.detail.node ?? "—"}</dd>
+                        </div>
+                        <div>
+                          <dt>Pod IP</dt>
+                          <dd className="mono">{detailPanel.detail.podIp ?? "—"}</dd>
+                        </div>
+                        <div>
+                          <dt>Host IP</dt>
+                          <dd className="mono">{detailPanel.detail.hostIp ?? "—"}</dd>
+                        </div>
+                        <div>
+                          <dt>QoS class</dt>
+                          <dd>{detailPanel.detail.qosClass ?? "—"}</dd>
+                        </div>
+                        <div>
+                          <dt>Started</dt>
+                          <dd>{formatTimestamp(detailPanel.detail.startTime)}</dd>
+                        </div>
+                        <div>
+                          <dt>Owner</dt>
+                          <dd>
+                            {detailPanel.detail.owner
+                              ? `${detailPanel.detail.owner.kind}/${detailPanel.detail.owner.name}`
+                              : "—"}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      {Object.keys(detailPanel.detail.labels).length > 0 && (
+                        <section className="detail-section">
+                          <h3>Labels</h3>
+                          <div className="label-list">
+                            {Object.entries(detailPanel.detail.labels).map(([key, value]) => (
+                              <span className="label-chip" key={key}>
+                                {key}={value}
+                              </span>
+                            ))}
+                          </div>
+                        </section>
+                      )}
+
+                      <section className="detail-section">
+                        <h3>Containers</h3>
+                        {detailPanel.detail.containers.length === 0 ? (
+                          <p className="sidebar-note">No containers reported.</p>
+                        ) : (
+                          <table className="detail-table">
+                            <thead>
+                              <tr>
+                                <th>Name</th>
+                                <th>Image</th>
+                                <th>State</th>
+                                <th>Ready</th>
+                                <th>Restarts</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {detailPanel.detail.containers.map((container) => (
+                                <tr key={container.name}>
+                                  <td className="mono">{container.name}</td>
+                                  <td className="mono muted">{container.image || "—"}</td>
+                                  <td>{container.state}</td>
+                                  <td>{container.ready ? "Yes" : "No"}</td>
+                                  <td>{container.restartCount}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </section>
+
+                      <section className="detail-section">
+                        <h3>Conditions</h3>
+                        {detailPanel.detail.conditions.length === 0 ? (
+                          <p className="sidebar-note">No conditions reported.</p>
+                        ) : (
+                          <table className="detail-table">
+                            <thead>
+                              <tr>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Reason</th>
+                                <th>Updated</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {detailPanel.detail.conditions.map((condition) => (
+                                <tr key={condition.kind}>
+                                  <td>{condition.kind}</td>
+                                  <td>{condition.status}</td>
+                                  <td className="muted">{condition.reason ?? "—"}</td>
+                                  <td className="muted">
+                                    {formatTimestamp(condition.lastTransitionTime)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </section>
+
+                      <section className="detail-section">
+                        <h3>Events</h3>
+                        {detailPanel.detail.events.length === 0 ? (
+                          <p className="sidebar-note">No recent events.</p>
+                        ) : (
+                          <ul className="event-list">
+                            {detailPanel.detail.events.map((event, index) => (
+                              <li key={`${event.reason}-${event.lastTimestamp ?? index}`}>
+                                <div className="event-head">
+                                  <span
+                                    className={
+                                      event.eventType === "Warning"
+                                        ? "event-type event-warning"
+                                        : "event-type"
+                                    }
+                                  >
+                                    {event.eventType}
+                                  </span>
+                                  <span className="event-reason">{event.reason || "—"}</span>
+                                  {event.count > 1 && (
+                                    <span className="event-count">×{event.count}</span>
+                                  )}
+                                  <time className="muted">
+                                    {formatTimestamp(event.lastTimestamp)}
+                                  </time>
+                                </div>
+                                <p>{event.message || "No message."}</p>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </section>
+                    </div>
+                  ) : (
+                    !detailError && <pre className="yaml-view">Loading pod details…</pre>
                   )}
                 </section>
               )}

@@ -22,6 +22,7 @@
 - [x] Список namespace'ов и pod'ов по namespace
 - [x] Стриминг логов pod'а с отменой
 - [x] Read-only просмотр YAML pod'а
+- [x] Панель деталей pod'а: контейнеры, условия, события, владелец, метки
 - [x] Opt-in live smoke-тест: namespaces, pod'ы, поток логов, манифест
 - [x] Временный UI-шелл: sidebar с контекстами, cluster frame, таблица ресурсов
 - [x] CI-workflow проверок (fmt, clippy, тесты, сборка рендерера)

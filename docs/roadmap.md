@@ -20,6 +20,7 @@ parity matrix is updated.
 - [x] Namespace listing, pod listing per namespace
 - [x] Pod log streaming with cancellation
 - [x] Read-only YAML view of a pod
+- [x] Pod details panel: containers, conditions, events, owner, labels
 - [x] Opt-in live smoke test: namespaces, pods, log stream, manifest
 - [x] Interim UI shell: sidebar with contexts, cluster frame, resource table
 - [x] CI verification workflow (fmt, clippy, tests, renderer build)

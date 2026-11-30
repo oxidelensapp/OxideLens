@@ -688,6 +688,151 @@ button {
   color: var(--accent);
 }
 
+.row-action + .row-action {
+  margin-left: 6px;
+}
+
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 14px 16px 18px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 18px;
+  margin: 0;
+}
+
+.detail-grid div {
+  min-width: 0;
+}
+
+.detail-grid dt {
+  margin-bottom: 3px;
+  color: var(--text-dim);
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.detail-grid dd {
+  margin: 0;
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.detail-section h3 {
+  margin: 0 0 8px;
+  color: var(--text-dim);
+  font-size: 11px;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+}
+
+.detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.detail-table th {
+  padding: 4px 10px 6px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.detail-table td {
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.detail-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.label-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.label-chip {
+  padding: 2px 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-list li {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #101215;
+}
+
+.event-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.event-type {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(111, 224, 168, 0.12);
+  color: #6fe0a8;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.event-warning {
+  background: rgba(240, 106, 106, 0.12);
+  color: var(--danger);
+}
+
+.event-reason {
+  font-weight: 600;
+}
+
+.event-count {
+  color: var(--text-dim);
+  font-family: var(--mono);
+}
+
+.event-head time {
+  margin-left: auto;
+  font-size: 10.5px;
+}
+
+.event-list p {
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
 .yaml-view {
   margin: 0;
   padding: 14px 16px;
