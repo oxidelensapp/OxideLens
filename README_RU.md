@@ -16,7 +16,7 @@ watch-подписок многократно усиливает эти затр
 ## Архитектура
 
 ```
-apps/desktop            Tauri-шелл + React-рендерер (IPC-команды, capabilities)
+apps/desktop            Tauri-шелл (src-tauri) + React-рендерер (ui)
 crates/oxidelens-app    прикладные сервисы (сценарии)
 crates/oxidelens-core   доменная модель, порты, ошибки (без I/O)
 crates/oxidelens-kube   адаптеры kube-rs (kubeconfig, клиенты, чтение)

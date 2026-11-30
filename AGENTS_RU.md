@@ -46,7 +46,9 @@ crates/
   oxidelens-kube/   Адаптеры kube-rs: поиск kubeconfig, фабрика клиентов, чтение ресурсов.
   oxidelens-app/    Прикладные сервисы/сценарии, оркестрирующие порты ядра.
 apps/
-  desktop/          Tauri-шелл (Rust) + React-рендерер, IPC-команды, capabilities.
+  desktop/
+    src-tauri/      Tauri-шелл (Rust), IPC-команды, capabilities, упаковка.
+    ui/             React-рендерер (Vite), типизированный мост к шеллу.
 docs/               Архитектура, роадмап, матрица паритета (EN + _RU).
 reference/          Локальный git-ignored чекаут апстрима Freelens. Никогда не коммитится.
 ```

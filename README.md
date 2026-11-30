@@ -15,7 +15,7 @@ the Kubernetes client, cluster lifecycle, and data processing into Rust.
 ## Architecture
 
 ```
-apps/desktop        Tauri shell + React renderer (IPC commands, capabilities)
+apps/desktop        Tauri shell (src-tauri) + React renderer (ui)
 crates/oxidelens-app    application services (use-cases)
 crates/oxidelens-core   domain model, ports, errors (no I/O)
 crates/oxidelens-kube   kube-rs adapters (kubeconfig, clients, readers)

@@ -47,7 +47,9 @@ crates/
   oxidelens-kube/   kube-rs adapters: kubeconfig discovery, client factory, resource readers.
   oxidelens-app/    Application services/use-cases orchestrating core ports.
 apps/
-  desktop/          Tauri shell (Rust) + React renderer, IPC commands, capabilities.
+  desktop/
+    src-tauri/      Tauri shell (Rust), IPC commands, capabilities, bundling.
+    ui/             React renderer (Vite), typed bridge to the shell.
 docs/               Architecture, roadmap, parity matrix (EN + _RU).
 reference/          Local, git-ignored checkout of upstream Freelens. Never committed.
 ```

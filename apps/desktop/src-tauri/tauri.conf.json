@@ -1,13 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "OxideLens",
-  "version": "0.1.0",
   "identifier": "app.oxidelens.desktop",
   "build": {
-    "beforeDevCommand": "npm --prefix ui run dev",
+    "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "npm --prefix ui run build",
-    "frontendDist": "ui/dist"
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../ui/dist"
   },
   "app": {
     "windows": [
@@ -28,8 +27,15 @@
     }
   },
   "bundle": {
-    "active": false,
-    "targets": "all",
-    "icon": ["icons/icon.png"]
+    "active": true,
+    "targets": ["app", "dmg"],
+    "icon": ["icons/icon.icns"],
+    "category": "DeveloperTool",
+    "shortDescription": "Kubernetes IDE",
+    "longDescription": "OxideLens is a Rust reimplementation of the Freelens Kubernetes IDE with a Tauri shell.",
+    "copyright": "Copyright (c) 2026 OxideLens Contributors",
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
   }
 }
