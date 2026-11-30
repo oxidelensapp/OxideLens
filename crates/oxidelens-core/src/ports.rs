@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use crate::{ClusterCandidate, LogQuery, LogStream, NamespaceSummary, OxideError, PodSummary};
+use crate::{
+    ClusterCandidate, LogQuery, LogStream, NamespaceSummary, OxideError, PodDetail, PodSummary,
+};
 
 /// Source of cluster contexts.
 ///
@@ -56,4 +58,10 @@ pub trait ClusterApi: Send + Sync {
     /// The document is read-only and includes `apiVersion`, `kind`, `metadata`,
     /// `spec`, and `status`.
     async fn pod_manifest(&self, namespace: &str, name: &str) -> Result<String, OxideError>;
+
+    /// Returns details, containers, conditions, and recent events for a pod.
+    ///
+    /// Event collection is best-effort: credentials that cannot list events
+    /// still receive the rest of the detail.
+    async fn pod_detail(&self, namespace: &str, name: &str) -> Result<PodDetail, OxideError>;
 }
