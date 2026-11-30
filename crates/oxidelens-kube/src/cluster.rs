@@ -1,12 +1,12 @@
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, HashMap, HashSet},
     path::{Path, PathBuf},
     sync::Arc,
 };
 
 use async_trait::async_trait;
 use futures_util::{StreamExt, io::AsyncBufReadExt, stream};
-use k8s_openapi::api::core::v1::{Namespace, Pod};
+use k8s_openapi::api::core::v1::{ContainerStatus, Event, Namespace, Pod};
 use kube::{
     Client,
     api::{Api, ListParams, LogParams},
@@ -14,7 +14,7 @@ use kube::{
 };
 use oxidelens_core::{
     ClusterApi, ClusterCandidate, ClusterConnector, LogQuery, LogStream, NamespaceSummary,
-    OxideError, PodSummary,
+    OxideError, PodCondition, PodContainerDetail, PodDetail, PodEvent, PodOwner, PodSummary,
 };
 
 use crate::kubeconfig::resolve_kubeconfig_paths;
@@ -157,6 +157,179 @@ impl ClusterApi for KubeClusterApi {
         let pod = api.get(name).await.map_err(map_api_error)?;
 
         pod_to_yaml(&pod)
+    }
+
+    async fn pod_detail(&self, namespace: &str, name: &str) -> Result<PodDetail, OxideError> {
+        let api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        let pod = api.get(name).await.map_err(map_api_error)?;
+        let events = pod_events(&self.client, namespace, &pod)
+            .await
+            .unwrap_or_default();
+
+        Ok(render_pod_detail(pod, events))
+    }
+}
+
+/// Lists events for the pod, newest first and capped for the UI.
+///
+/// Event read failures are intentionally swallowed by the caller: listing
+/// events needs a separate RBAC grant, and a pod's details are still useful
+/// without them.
+async fn pod_events(
+    client: &Client,
+    namespace: &str,
+    pod: &Pod,
+) -> Result<Vec<PodEvent>, OxideError> {
+    let Some(uid) = pod.metadata.uid.as_deref() else {
+        return Ok(Vec::new());
+    };
+    let api: Api<Event> = Api::namespaced(client.clone(), namespace);
+    let params = ListParams::default().fields(&format!("involvedObject.uid={uid}"));
+    let list = api.list(&params).await.map_err(map_api_error)?;
+    let mut events: Vec<PodEvent> = list.items.into_iter().map(pod_event).collect();
+
+    events.sort_by(|left, right| right.last_timestamp.cmp(&left.last_timestamp));
+    events.truncate(50);
+
+    Ok(events)
+}
+
+fn pod_event(event: Event) -> PodEvent {
+    let count = event.count.unwrap_or(1).max(0) as u32;
+    let last_timestamp = event
+        .last_timestamp
+        .map(|time| time.0.to_string())
+        .or_else(|| event.event_time.map(|time| time.0.to_string()))
+        .or_else(|| {
+            event
+                .series
+                .and_then(|series| series.last_observed_time)
+                .map(|time| time.0.to_string())
+        });
+
+    PodEvent {
+        event_type: event.type_.unwrap_or_else(|| "Normal".to_string()),
+        reason: event.reason.unwrap_or_default(),
+        message: event.message.unwrap_or_default(),
+        count,
+        last_timestamp,
+    }
+}
+
+fn render_pod_detail(pod: Pod, events: Vec<PodEvent>) -> PodDetail {
+    let Pod {
+        metadata,
+        spec,
+        status,
+    } = pod;
+    let status = status.unwrap_or_default();
+    let spec = spec.unwrap_or_default();
+
+    let labels: BTreeMap<String, String> =
+        metadata.labels.unwrap_or_default().into_iter().collect();
+    let owner = metadata
+        .owner_references
+        .and_then(|references| references.into_iter().next())
+        .map(|reference| PodOwner {
+            kind: reference.kind,
+            name: reference.name,
+        });
+    let container_statuses: HashMap<String, ContainerStatus> = status
+        .container_statuses
+        .unwrap_or_default()
+        .into_iter()
+        .map(|container| (container.name.clone(), container))
+        .collect();
+    let containers = spec
+        .containers
+        .into_iter()
+        .map(|container| {
+            let state = container_statuses.get(&container.name);
+            let (ready, restart_count, state, started_at) = container_state(state);
+
+            PodContainerDetail {
+                name: container.name,
+                image: container.image.unwrap_or_default(),
+                ready,
+                restart_count,
+                state,
+                started_at,
+            }
+        })
+        .collect();
+    let conditions = status
+        .conditions
+        .unwrap_or_default()
+        .into_iter()
+        .map(|condition| PodCondition {
+            kind: condition.type_,
+            status: condition.status,
+            reason: condition.reason,
+            message: condition.message,
+            last_transition_time: condition
+                .last_transition_time
+                .map(|time| time.0.to_string()),
+        })
+        .collect();
+
+    PodDetail {
+        name: metadata.name.unwrap_or_default(),
+        namespace: metadata.namespace.unwrap_or_else(|| "default".to_string()),
+        phase: status.phase.unwrap_or_else(|| "Unknown".to_string()),
+        node: spec.node_name,
+        pod_ip: status.pod_ip,
+        host_ip: status.host_ip,
+        qos_class: status.qos_class,
+        start_time: status.start_time.map(|time| time.0.to_string()),
+        owner,
+        labels,
+        containers,
+        conditions,
+        events,
+    }
+}
+
+fn container_state(status: Option<&ContainerStatus>) -> (bool, u32, String, Option<String>) {
+    let Some(status) = status else {
+        return (false, 0, "Waiting".to_string(), None);
+    };
+    let restart_count = status.restart_count.max(0) as u32;
+    let Some(state) = &status.state else {
+        return (status.ready, restart_count, "Unknown".to_string(), None);
+    };
+
+    if let Some(running) = &state.running {
+        (
+            status.ready,
+            restart_count,
+            "Running".to_string(),
+            running.started_at.as_ref().map(|time| time.0.to_string()),
+        )
+    } else if let Some(waiting) = &state.waiting {
+        let reason = waiting.reason.as_deref().unwrap_or("Unknown");
+        (
+            status.ready,
+            restart_count,
+            format!("Waiting: {reason}"),
+            None,
+        )
+    } else if let Some(terminated) = &state.terminated {
+        let reason = terminated.reason.as_deref().unwrap_or("Unknown");
+        let state = match terminated.exit_code {
+            code if code != 0 => format!("Terminated: {reason} (exit {code})"),
+            _ => format!("Terminated: {reason}"),
+        };
+        (
+            status.ready,
+            restart_count,
+            state,
+            terminated
+                .started_at
+                .as_ref()
+                .map(|time| time.0.to_string()),
+        )
+    } else {
+        (status.ready, restart_count, "Unknown".to_string(), None)
     }
 }
 
@@ -432,6 +605,103 @@ users: []
         let pod: Pod = serde_json::from_value(serde_json::json!({ "metadata": {} })).unwrap();
 
         assert!(pod_summary(pod).is_none());
+    }
+
+    #[test]
+    fn renders_pod_detail_from_status_and_metadata() {
+        let pod: Pod = serde_json::from_value(serde_json::json!({
+            "metadata": {
+                "name": "api-0",
+                "namespace": "team-dev",
+                "uid": "pod-uid",
+                "labels": { "app": "api" },
+                "ownerReferences": [
+                    { "apiVersion": "apps/v1", "kind": "ReplicaSet", "name": "api-6c9", "uid": "rs-uid" }
+                ]
+            },
+            "spec": {
+                "nodeName": "node-a",
+                "containers": [
+                    { "name": "api", "image": "api:1" },
+                    { "name": "sidecar", "image": "proxy:1" }
+                ]
+            },
+            "status": {
+                "phase": "Running",
+                "podIP": "10.0.0.12",
+                "hostIP": "10.0.0.2",
+                "qosClass": "Burstable",
+                "startTime": "2026-11-30T10:00:00Z",
+                "conditions": [
+                    {
+                        "type": "Ready",
+                        "status": "True",
+                        "reason": "ContainersReady",
+                        "lastTransitionTime": "2026-11-30T10:00:05Z"
+                    }
+                ],
+                "containerStatuses": [
+                    {
+                        "name": "api",
+                        "image": "api:1",
+                        "imageID": "sha256:a",
+                        "ready": true,
+                        "restartCount": 1,
+                        "state": { "running": { "startedAt": "2026-11-30T10:00:03Z" } }
+                    },
+                    {
+                        "name": "sidecar",
+                        "image": "proxy:1",
+                        "imageID": "sha256:b",
+                        "ready": false,
+                        "restartCount": 0,
+                        "state": { "waiting": { "reason": "ImagePullBackOff" } }
+                    }
+                ]
+            }
+        }))
+        .unwrap();
+        let events = vec![PodEvent {
+            event_type: "Warning".to_string(),
+            reason: "Failed".to_string(),
+            message: "Failed to pull image".to_string(),
+            count: 2,
+            last_timestamp: Some("2026-11-30T10:01:00Z".to_string()),
+        }];
+
+        let detail = render_pod_detail(pod, events);
+
+        assert_eq!(detail.name, "api-0");
+        assert_eq!(detail.phase, "Running");
+        assert_eq!(detail.node.as_deref(), Some("node-a"));
+        assert_eq!(detail.pod_ip.as_deref(), Some("10.0.0.12"));
+        assert_eq!(detail.labels.get("app").map(String::as_str), Some("api"));
+        assert_eq!(
+            detail.owner.as_ref().map(|owner| owner.kind.as_str()),
+            Some("ReplicaSet")
+        );
+        assert_eq!(detail.containers.len(), 2);
+        assert_eq!(detail.containers[0].state, "Running");
+        assert_eq!(detail.containers[1].state, "Waiting: ImagePullBackOff");
+        assert_eq!(detail.conditions[0].kind, "Ready");
+        assert_eq!(detail.events.len(), 1);
+    }
+
+    #[test]
+    fn defaults_missing_pod_detail_fields() {
+        let pod: Pod = serde_json::from_value(serde_json::json!({
+            "metadata": { "name": "pending-0" },
+            "spec": { "containers": [{ "name": "api" }] }
+        }))
+        .unwrap();
+
+        let detail = render_pod_detail(pod, Vec::new());
+
+        assert_eq!(detail.namespace, "default");
+        assert_eq!(detail.phase, "Unknown");
+        assert_eq!(detail.containers[0].state, "Waiting");
+        assert!(!detail.containers[0].ready);
+        assert!(detail.conditions.is_empty());
     }
 
     #[test]

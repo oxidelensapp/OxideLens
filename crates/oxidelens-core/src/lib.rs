@@ -15,11 +15,13 @@ pub mod error;
 pub mod log;
 /// Ports implemented by infrastructure adapters.
 pub mod ports;
-/// Resource summaries shared with the renderer.
+/// Resource summaries and details shared with the renderer.
 pub mod resource;
 
 pub use cluster::{ClusterCandidate, ClusterId, ConnectionState};
 pub use error::{ErrorKind, OxideError};
 pub use log::{LogQuery, LogStream};
 pub use ports::{ClusterApi, ClusterConnector, KubeconfigLoader};
-pub use resource::{NamespaceSummary, PodSummary};
+pub use resource::{
+    NamespaceSummary, PodCondition, PodContainerDetail, PodDetail, PodEvent, PodOwner, PodSummary,
+};

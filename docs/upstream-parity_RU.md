@@ -24,7 +24,7 @@
 | Функция | Область апстрима | Статус |
 | --- | --- | --- |
 | Список pod'ов, live-логи, выбор контейнера | `core/features/pod-logs`, `kube-object` | x |
-| Панель деталей pod'а | `kube-object` | — |
+| Панель деталей pod'а | `kube-object` | x |
 | Терминал pod'а (exec) | `pod-terminal`, `terminal` | — |
 | Port-forward | `core/renderer/port-forward` | — |
 | Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |

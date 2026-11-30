@@ -36,6 +36,7 @@ pub fn run() {
             commands::list_connections,
             commands::list_namespaces,
             commands::list_pods,
+            commands::get_pod_detail,
             commands::get_pod_manifest,
             commands::start_pod_logs,
             commands::stop_pod_logs
