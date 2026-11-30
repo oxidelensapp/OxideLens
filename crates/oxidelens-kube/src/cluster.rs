@@ -306,4 +306,93 @@ users: []
 
         assert_eq!(error.kind(), oxidelens_core::ErrorKind::Internal);
     }
+
+    #[test]
+    fn summarises_pod_readiness_and_restarts() {
+        let pod: Pod = serde_json::from_value(serde_json::json!({
+            "metadata": { "name": "api-0", "namespace": "team-dev" },
+            "spec": { "nodeName": "node-a" },
+            "status": {
+                "phase": "Running",
+                "containerStatuses": [
+                    { "name": "api", "image": "api:1", "imageID": "sha256:a", "ready": true, "restartCount": 2 },
+                    { "name": "sidecar", "image": "proxy:1", "imageID": "sha256:b", "ready": false, "restartCount": 1 }
+                ]
+            }
+        }))
+        .unwrap();
+
+        let summary = pod_summary(pod).unwrap();
+
+        assert_eq!(summary.name, "api-0");
+        assert_eq!(summary.namespace, "team-dev");
+        assert_eq!(summary.phase, "Running");
+        assert_eq!(summary.ready_containers, 1);
+        assert_eq!(summary.total_containers, 2);
+        assert_eq!(summary.restarts, 3);
+        assert_eq!(summary.node.as_deref(), Some("node-a"));
+    }
+
+    #[test]
+    fn defaults_missing_pod_fields() {
+        let pod: Pod = serde_json::from_value(serde_json::json!({
+            "metadata": { "name": "pending-0" }
+        }))
+        .unwrap();
+
+        let summary = pod_summary(pod).unwrap();
+
+        assert_eq!(summary.namespace, "default");
+        assert_eq!(summary.phase, "Unknown");
+        assert_eq!(summary.total_containers, 0);
+        assert_eq!(summary.node, None);
+    }
+
+    #[test]
+    fn skips_pods_without_a_name() {
+        let pod: Pod = serde_json::from_value(serde_json::json!({ "metadata": {} })).unwrap();
+
+        assert!(pod_summary(pod).is_none());
+    }
+
+    #[test]
+    fn summarises_namespace_phase() {
+        let namespace: Namespace = serde_json::from_value(serde_json::json!({
+            "metadata": { "name": "team-dev" },
+            "status": { "phase": "Active" }
+        }))
+        .unwrap();
+
+        let summary = namespace_summary(namespace);
+
+        assert_eq!(summary.name, "team-dev");
+        assert_eq!(summary.phase.as_deref(), Some("Active"));
+    }
+
+    #[test]
+    fn maps_api_errors_to_domain_kinds() {
+        use oxidelens_core::ErrorKind;
+
+        let unauthorized = map_api_error(kube::Error::Api(
+            serde_json::from_value(serde_json::json!({
+                "status": "Failure",
+                "message": "forbidden",
+                "reason": "Forbidden",
+                "code": 403
+            }))
+            .unwrap(),
+        ));
+        assert_eq!(unauthorized.kind(), ErrorKind::Unauthorized);
+
+        let missing = map_api_error(kube::Error::Api(
+            serde_json::from_value(serde_json::json!({
+                "status": "Failure",
+                "message": "not found",
+                "reason": "NotFound",
+                "code": 404
+            }))
+            .unwrap(),
+        ));
+        assert_eq!(missing.kind(), ErrorKind::NotFound);
+    }
 }
