@@ -81,12 +81,22 @@ selects the vendored renderer, enables `withGlobalTauri`, and points `frontendDi
 `TAURI_CONFIG="$(cat apps/desktop/src-tauri/tauri.oxide.conf.json)" cargo run -p oxidelens-desktop`
 or with the Tauri CLI's `--config` flag.
 
+The shell feeds the renderer catalog from `catalog:items`; kubeconfig contexts are also seeded
+into the renderer's cluster store over `store-sync-renderer:<path>` once its listener is
+registered. The renderer's own store updates arrive on `store-sync-main:<path>` and Rust writes
+them to the user data directory. `activate-cluster` and `deactivate-cluster` call
+`ClusterService`, and each transition is broadcast as `cluster-state-sync`. Cluster frames stay
+on the same origin (the cluster id travels in the query string) because Tauri's custom protocol
+does not resolve subdomains; a `conf` shim backed by `localStorage` lets a frame build its store
+before its dependency graph starts. Kubernetes API traffic from cluster frames still needs a Rust
+proxy, so resource views are the next milestone.
+
 ## 3. State and concurrency
 
 - Tokio multi-threaded runtime (Tauri default).
 - `AppState` holds `Arc` handles to services; Tauri manages it as shared state.
 - A `ClusterId` is a stable, opaque identifier derived from the kubeconfig context identity
-  (path + context name), never from a display name or list index.
+  (the MD5 of path + context name, matching Freelens), never from a display name or list index.
 - Watch and log tasks are spawned per subscription and cancelled through `CancellationToken`
   when the UI unsubscribes or the cluster disconnects. No orphaned tasks, no polling loops.
 - Backpressure: streams are coalesced/batched before crossing IPC; the UI receives deltas, not

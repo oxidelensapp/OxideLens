@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/postcss";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 import { standardDecorators } from "../scripts/vite-plugin-standard-decorators.mjs";
 
@@ -36,12 +36,36 @@ const aliases: Array<{ find: RegExp; replacement: string }> = [
   { find: /^node:util$/, replacement: resolve(oxide, "util-shim.ts") },
   { find: /^(node:)?vm$/, replacement: "vm-browserify" },
   { find: /^(node:)?zlib$/, replacement: "browserify-zlib" },
+  // `conf` reads its JSON file synchronously, which a webview cannot do. The
+  // shim serves the store from a localStorage cache the shell fills.
+  { find: /^conf$/, replacement: resolve(oxide, "conf-shim.ts") },
 ];
+
+// Cluster frames must stay on the same origin behind Tauri's custom protocol;
+// upstream addresses them through a subdomain. A resolver plugin replaces the
+// module regardless of whether it is imported through a relative or aliased
+// specifier, which a plain Vite alias does not handle for relative imports.
+function clusterFrameUrlShim(): Plugin {
+  const upstream = resolve(here, "../freelens/packages/core/src/common/utils/cluster-id-url-parsing");
+  const shim = resolve(oxide, "cluster-frame-url.ts");
+
+  return {
+    name: "oxide-cluster-frame-url",
+    enforce: "pre",
+    resolveId(source) {
+      if (source === upstream || source.endsWith("cluster-id-url-parsing")) {
+        return shim;
+      }
+
+      return null;
+    },
+  };
+}
 
 export default defineConfig({
   root: oxide,
   base: "./",
-  plugins: [standardDecorators(), react()],
+  plugins: [standardDecorators(), clusterFrameUrlShim(), react()],
   resolve: {
     alias: aliases,
   },

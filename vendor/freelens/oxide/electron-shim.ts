@@ -23,6 +23,21 @@ async function ensureSubscription() {
     const message = payload as { channel: string; args: unknown[] };
     const handlers = listeners.get(message.channel);
 
+    // Cache persistent stores so same-origin cluster frames can load them
+    // synchronously through the `conf` shim when their dependency graph is
+    // built. The root frame receives the seeded store before it creates any
+    // cluster frame.
+    if (message.channel.startsWith("store-sync-renderer:")) {
+      try {
+        localStorage.setItem(
+          `oxide-conf:${message.channel.slice("store-sync-renderer:".length)}`,
+          JSON.stringify(message.args[0]),
+        );
+      } catch {
+        // Storage can be unavailable; the in-memory listener still runs.
+      }
+    }
+
     if (!handlers) {
       return;
     }

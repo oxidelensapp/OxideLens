@@ -13,7 +13,9 @@ const globalWithNode = globalThis as GlobalWithNode;
 
 globalWithNode.process = Object.assign(process, {
   env: { ...process.env, NODE_ENV: "production" },
-  isMainFrame: true,
+  // Cluster frames are same-origin iframes. The renderer selects its root
+  // frame or cluster frame application from this flag.
+  isMainFrame: globalThis.top === globalThis.self,
   platform: "darwin",
   emitWarning: (warning: unknown) => console.warn(warning),
 });

@@ -35,8 +35,12 @@ read-only manifest, with no Electron and no Node process at runtime.
 - [x] Vendor the upstream Freelens renderer at a pinned commit (`vendor/freelens`, v2.1.0)
 - [x] Build the renderer for the webview with Electron and Node shims
 - [x] Boot the root frame through the Tauri IPC bridge (`freelens_ipc_invoke` / `freelens:ipc`)
-- [ ] Cover the remaining main-process channels (clusters, catalog, extensions, persistence)
-- [ ] Cluster frames, theme, layout, navigation, and keyboard parity checks
+- [x] Populate the catalog from kubeconfig contexts and seed the renderer cluster store
+- [x] Connect and disconnect clusters through Rust with live state sync
+- [x] Render same-origin cluster frames (sidebar, overview) in the webview
+- [ ] Proxy cluster frame Kubernetes API requests through Rust
+- [ ] Cover the remaining main-process channels (extensions, remaining persistence)
+- [ ] Theme, layout, navigation, and keyboard parity checks
 - [ ] Remove the interim shell once parity is verified
 
 Exit criteria: side-by-side screenshot parity for core screens; renderer runs unmodified apart
