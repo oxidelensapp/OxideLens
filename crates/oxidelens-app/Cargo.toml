@@ -11,8 +11,7 @@ repository.workspace = true
 [dependencies]
 async-trait.workspace = true
 oxidelens-core.workspace = true
-
-[dev-dependencies]
+serde.workspace = true
 tokio.workspace = true
 
 [lints]

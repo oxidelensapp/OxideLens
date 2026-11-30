@@ -6,23 +6,50 @@
 //! use-cases to the desktop shell. They are transport-agnostic: the Tauri layer,
 //! tests, and a future CLI drive the same code.
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
-use oxidelens_core::{ClusterCandidate, KubeconfigLoader, OxideError};
+use oxidelens_core::{
+    ClusterApi, ClusterCandidate, ClusterConnector, ClusterId, KubeconfigLoader, NamespaceSummary,
+    OxideError, PodSummary,
+};
+use serde::{Deserialize, Serialize};
+use tokio::sync::RwLock;
+
+/// Renderer-facing view of an established connection.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConnectionSnapshot {
+    /// Candidate the connection was built from.
+    pub cluster: ClusterCandidate,
+    /// Version reported by the API server.
+    pub server_version: String,
+}
+
+struct ConnectedCluster {
+    api: Arc<dyn ClusterApi>,
+    snapshot: ConnectionSnapshot,
+}
 
 /// Cluster-related use-cases.
 ///
-/// The service owns the loader port; connection lifecycle and resource queries
-/// will be added as further ports land.
+/// The service owns the kubeconfig loader and the connector, and keeps the
+/// registry of live connections keyed by [`ClusterId`]. Cloning the service is
+/// cheap and shares the registry.
 #[derive(Clone)]
 pub struct ClusterService {
     loader: Arc<dyn KubeconfigLoader>,
+    connector: Arc<dyn ClusterConnector>,
+    connections: Arc<RwLock<HashMap<ClusterId, ConnectedCluster>>>,
 }
 
 impl ClusterService {
-    /// Creates a service backed by the given kubeconfig loader.
-    pub fn new(loader: Arc<dyn KubeconfigLoader>) -> Self {
-        Self { loader }
+    /// Creates a service backed by the given ports.
+    pub fn new(loader: Arc<dyn KubeconfigLoader>, connector: Arc<dyn ClusterConnector>) -> Self {
+        Self {
+            loader,
+            connector,
+            connections: Arc::new(RwLock::new(HashMap::new())),
+        }
     }
 
     /// Lists available cluster contexts in stable display order.
@@ -42,6 +69,100 @@ impl ClusterService {
 
         Ok(clusters)
     }
+
+    /// Connects to the cluster identified by `id`.
+    ///
+    /// Connecting an already connected cluster replaces the previous handle,
+    /// which makes retries after a dropped connection safe.
+    pub async fn connect(&self, id: &ClusterId) -> Result<ConnectionSnapshot, OxideError> {
+        let candidate = self
+            .loader
+            .load()
+            .await?
+            .into_iter()
+            .find(|candidate| &candidate.id == id)
+            .ok_or_else(|| {
+                OxideError::NotFound(format!("cluster context \"{id}\" was not found"))
+            })?;
+
+        let api = self.connector.connect(&candidate).await?;
+        let server_version = api.server_version().await?;
+        let snapshot = ConnectionSnapshot {
+            cluster: candidate,
+            server_version,
+        };
+
+        self.connections.write().await.insert(
+            id.clone(),
+            ConnectedCluster {
+                api,
+                snapshot: snapshot.clone(),
+            },
+        );
+
+        Ok(snapshot)
+    }
+
+    /// Closes the connection identified by `id`, if any.
+    pub async fn disconnect(&self, id: &ClusterId) {
+        self.connections.write().await.remove(id);
+    }
+
+    /// Returns all live connections in stable display order.
+    pub async fn connections(&self) -> Vec<ConnectionSnapshot> {
+        let mut snapshots: Vec<_> = self
+            .connections
+            .read()
+            .await
+            .values()
+            .map(|connection| connection.snapshot.clone())
+            .collect();
+
+        snapshots.sort_by(|left, right| {
+            left.cluster
+                .context_name
+                .cmp(&right.cluster.context_name)
+                .then_with(|| {
+                    left.cluster
+                        .kubeconfig_path
+                        .cmp(&right.cluster.kubeconfig_path)
+                })
+        });
+
+        snapshots
+    }
+
+    /// Lists namespaces in a connected cluster.
+    pub async fn list_namespaces(
+        &self,
+        id: &ClusterId,
+    ) -> Result<Vec<NamespaceSummary>, OxideError> {
+        self.api(id).await?.list_namespaces().await
+    }
+
+    /// Lists pods in `namespace` of a connected cluster.
+    pub async fn list_pods(
+        &self,
+        id: &ClusterId,
+        namespace: &str,
+    ) -> Result<Vec<PodSummary>, OxideError> {
+        if namespace.trim().is_empty() {
+            return Err(OxideError::invalid_input(
+                "namespace must not be empty".to_string(),
+            ));
+        }
+
+        self.api(id).await?.list_pods(namespace).await
+    }
+
+    async fn api(&self, id: &ClusterId) -> Result<Arc<dyn ClusterApi>, OxideError> {
+        self.connections
+            .read()
+            .await
+            .get(id)
+            .map(|connection| Arc::clone(&connection.api))
+            .ok_or_else(|| OxideError::NotFound(format!("cluster \"{id}\" is not connected")))
+    }
 }
 
 #[cfg(test)]
@@ -49,9 +170,10 @@ mod tests {
     use std::path::PathBuf;
 
     use async_trait::async_trait;
-    use oxidelens_core::ClusterId;
 
     use super::*;
+
+    const CLUSTER_ID: &str = "/tmp/config::dev";
 
     #[derive(Default)]
     struct FakeLoader {
@@ -69,6 +191,45 @@ mod tests {
         }
     }
 
+    struct FakeConnector {
+        api: Arc<FakeApi>,
+    }
+
+    #[async_trait]
+    impl ClusterConnector for FakeConnector {
+        async fn connect(
+            &self,
+            _candidate: &ClusterCandidate,
+        ) -> Result<Arc<dyn ClusterApi>, OxideError> {
+            Ok(self.api.clone())
+        }
+    }
+
+    struct FakeApi {
+        namespaces: Vec<NamespaceSummary>,
+        pods: Vec<PodSummary>,
+    }
+
+    #[async_trait]
+    impl ClusterApi for FakeApi {
+        async fn server_version(&self) -> Result<String, OxideError> {
+            Ok("v1.33.0".to_string())
+        }
+
+        async fn list_namespaces(&self) -> Result<Vec<NamespaceSummary>, OxideError> {
+            Ok(self.namespaces.clone())
+        }
+
+        async fn list_pods(&self, namespace: &str) -> Result<Vec<PodSummary>, OxideError> {
+            Ok(self
+                .pods
+                .iter()
+                .filter(|pod| pod.namespace == namespace)
+                .cloned()
+                .collect())
+        }
+    }
+
     fn candidate(context: &str, path: &str) -> ClusterCandidate {
         ClusterCandidate {
             id: ClusterId::new(format!("{path}::{context}")),
@@ -81,6 +242,33 @@ mod tests {
         }
     }
 
+    fn service() -> ClusterService {
+        let loader = FakeLoader {
+            candidates: vec![candidate("dev", "/tmp/config")],
+            error: None,
+        };
+        let api = FakeApi {
+            namespaces: vec![NamespaceSummary {
+                name: "team-dev".to_string(),
+                phase: Some("Active".to_string()),
+            }],
+            pods: vec![PodSummary {
+                name: "api-0".to_string(),
+                namespace: "team-dev".to_string(),
+                phase: "Running".to_string(),
+                ready_containers: 1,
+                total_containers: 1,
+                restarts: 0,
+                node: Some("node-a".to_string()),
+            }],
+        };
+
+        ClusterService::new(
+            Arc::new(loader),
+            Arc::new(FakeConnector { api: Arc::new(api) }),
+        )
+    }
+
     #[tokio::test]
     async fn lists_clusters_sorted_by_name_then_path() {
         let loader = FakeLoader {
@@ -91,7 +279,15 @@ mod tests {
             ],
             error: None,
         };
-        let service = ClusterService::new(Arc::new(loader));
+        let service = ClusterService::new(
+            Arc::new(loader),
+            Arc::new(FakeConnector {
+                api: Arc::new(FakeApi {
+                    namespaces: Vec::new(),
+                    pods: Vec::new(),
+                }),
+            }),
+        );
 
         let clusters = service.list_clusters().await.unwrap();
 
@@ -120,11 +316,71 @@ mod tests {
             candidates: Vec::new(),
             error: Some(OxideError::NotFound("no kubeconfig".to_string())),
         };
-        let service = ClusterService::new(Arc::new(loader));
+        let service = ClusterService::new(
+            Arc::new(loader),
+            Arc::new(FakeConnector {
+                api: Arc::new(FakeApi {
+                    namespaces: Vec::new(),
+                    pods: Vec::new(),
+                }),
+            }),
+        );
 
         let error = service.list_clusters().await.unwrap_err();
 
         assert_eq!(error.message(), "no kubeconfig");
+    }
+
+    #[tokio::test]
+    async fn connects_lists_resources_and_disconnects() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+
+        let snapshot = service.connect(&id).await.unwrap();
+        assert_eq!(snapshot.server_version, "v1.33.0");
+        assert_eq!(service.connections().await.len(), 1);
+
+        let namespaces = service.list_namespaces(&id).await.unwrap();
+        assert_eq!(namespaces[0].name, "team-dev");
+
+        let pods = service.list_pods(&id, "team-dev").await.unwrap();
+        assert_eq!(pods.len(), 1);
+        assert_eq!(pods[0].name, "api-0");
+        assert!(service.list_pods(&id, "other").await.unwrap().is_empty());
+
+        service.disconnect(&id).await;
+        assert!(service.connections().await.is_empty());
+
+        let error = service.list_namespaces(&id).await.unwrap_err();
+        assert_eq!(
+            error.message(),
+            "cluster \"/tmp/config::dev\" is not connected"
+        );
+    }
+
+    #[tokio::test]
+    async fn rejects_unknown_cluster_ids() {
+        let service = service();
+        let error = service
+            .connect(&ClusterId::new("/tmp/config::missing"))
+            .await
+            .unwrap_err();
+
+        assert_eq!(
+            error.message(),
+            "cluster context \"/tmp/config::missing\" was not found"
+        );
+    }
+
+    #[tokio::test]
+    async fn rejects_empty_namespace() {
+        let service = service();
+        let id = ClusterId::new(CLUSTER_ID);
+        service.connect(&id).await.unwrap();
+
+        let error = service.list_pods(&id, "  ").await.unwrap_err();
+
+        assert_eq!(error.message(), "namespace must not be empty");
     }
 
     #[tokio::test]
@@ -134,7 +390,15 @@ mod tests {
             candidates: vec![duplicate.clone(), duplicate],
             error: None,
         };
-        let service = ClusterService::new(Arc::new(loader));
+        let service = ClusterService::new(
+            Arc::new(loader),
+            Arc::new(FakeConnector {
+                api: Arc::new(FakeApi {
+                    namespaces: Vec::new(),
+                    pods: Vec::new(),
+                }),
+            }),
+        );
 
         let clusters = service.list_clusters().await.unwrap();
 
