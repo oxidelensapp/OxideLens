@@ -36,8 +36,9 @@ slice) is in progress: the Cargo workspace, Tauri shell, kubeconfig discovery, c
 lifecycle, namespace listing, the pod table, cancellable pod log streaming, the read-only
 pod manifest view, and the pod details panel are implemented. Phase 2 has started: the Freelens
 renderer is vendored at `v2.1.0`, builds for the webview, and boots its root frame through the
-Tauri IPC bridge. Covering the remaining main-process channels and cluster frames are the next
-milestones.
+Tauri IPC bridge. Kubeconfig contexts populate the catalog, connect/disconnect is driven by Rust,
+and cluster frames render same-origin in the webview. Proxying cluster frame Kubernetes API
+requests through Rust and covering the remaining main-process channels are the next milestones.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.

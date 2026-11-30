@@ -83,12 +83,22 @@ upstream `v2.1.0` (`c4700f9`). Он собирается под webview конф
 `TAURI_CONFIG="$(cat apps/desktop/src-tauri/tauri.oxide.conf.json)" cargo run -p oxidelens-desktop`
 или через `--config` Tauri CLI.
 
+Оболочка наполняет каталог рендерера через `catalog:items`; контексты kubeconfig также
+засеваются в cluster store рендерера через `store-sync-renderer:<path>` после регистрации его
+слушателя. Обновления самого рендерера приходят на `store-sync-main:<path>`, и Rust пишет их в
+каталог пользовательских данных. `activate-cluster` и `deactivate-cluster` вызывают
+`ClusterService`, а каждое изменение состояния рассылается как `cluster-state-sync`. Cluster
+frames остаются на том же origin (id кластера передаётся в query string), потому что custom
+protocol Tauri не разрешает поддомены; шим `conf` на `localStorage` позволяет кадру собрать
+хранилище до старта графа зависимостей. Трафик Kubernetes API из cluster frame всё ещё требует
+Rust-прокси — это следующий этап.
+
 ## 3. Состояние и конкурентность
 
 - Многопоточный рантайм Tokio (по умолчанию Tauri).
 - `AppState` хранит `Arc`-хэндлы сервисов; Tauri владеет им как разделяемым состоянием.
 - `ClusterId` — стабильный непрозрачный идентификатор из идентичности контекста kubeconfig
-  (путь + имя контекста), никогда из отображаемого имени или индекса.
+  (MD5 от пути + имени контекста, как в Freelens), никогда из отображаемого имени или индекса.
 - Задачи watch и логов запускаются на подписку и отменяются через `CancellationToken` при
   отписке UI или отключении кластера. Никаких «сиротских» задач и polling-циклов.
 - Backpressure: потоки объединяются/батчатся перед IPC; UI получает дельты, а не полный

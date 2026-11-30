@@ -14,6 +14,12 @@ integration. This directory supplies the browser-side substitutions:
 - `os-shim.ts` — `os-browserify` plus `userInfo`, `hostname`, and `cpus`.
 - `util-shim.ts` — Node `util` plus `isDeepStrictEqual` and explicit
   `promisify`/`callbackify` re-exports.
+- `conf-shim.ts` — `conf` backed by a `localStorage` cache the shell fills from
+  `store-sync-renderer` events; cluster frames need the store before their
+  dependency graph starts.
+- `cluster-frame-url.ts` — same-origin cluster frame URLs carrying the cluster
+  id in the query string instead of a subdomain, which Tauri custom protocols
+  do not resolve.
 - `fs-shim.ts`, `fs-promises-shim.ts`, `child-process-shim.ts` — permissive
   startup stubs: reads return empty values, writes are discarded, and process
   execution fails loudly. Real filesystem and process operations move to Rust
@@ -45,7 +51,8 @@ the binary runs, because Tauri embeds the resolved config at compile time.
 
 ## Current limitations
 
-- Filesystem reads return `{}`/empty lists and writes are discarded. Stores
-  therefore start from defaults and do not persist.
+- Filesystem reads return `{}`/empty lists and writes are discarded. Stores are
+  seeded and persisted through the `store-sync-*` channels, not through `conf`.
+- Cluster frames render, but their Kubernetes API requests are not proxied by
+  Rust yet, so resource lists stay empty.
 - Process execution, terminals, and extension installation need Rust commands.
-- `initial-cluster-state-sync` is empty, so the catalog has no clusters yet.

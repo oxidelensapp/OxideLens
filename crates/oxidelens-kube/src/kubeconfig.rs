@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;
 use kube::config::{Kubeconfig, NamedCluster};
+use md5::{Digest, Md5};
 use oxidelens_core::{ClusterCandidate, ClusterId, KubeconfigLoader, OxideError};
 
 /// Discovers cluster contexts in kubeconfig files on disk.
@@ -128,6 +129,19 @@ fn load_blocking(paths: &[PathBuf]) -> Result<Vec<ClusterCandidate>, OxideError>
     Ok(candidates)
 }
 
+/// Derives the cluster identifier used by Freelens for a kubeconfig context.
+///
+/// The value is the MD5 of the kubeconfig path and the context name. It is
+/// opaque, stable, and safe to embed in a DNS label, which cluster frame URLs
+/// rely on. Freelens uses the same derivation, so catalog entities keep their
+/// identity when the two implementations meet.
+fn cluster_id(path: &Path, context_name: &str) -> ClusterId {
+    let digest = Md5::digest(format!("{}:{context_name}", path.display()).as_bytes());
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+
+    ClusterId::new(hex)
+}
+
 fn candidate_from_context(
     path: &Path,
     name: &str,
@@ -141,7 +155,7 @@ fn candidate_from_context(
         .and_then(|cluster| cluster.cluster.as_ref())
         .and_then(|cluster| cluster.server.clone());
     let user_name = context.user.clone().filter(|user| !user.is_empty());
-    let id = ClusterId::new(format!("{}::{}", path.display(), name));
+    let id = cluster_id(path, name);
 
     ClusterCandidate {
         id,
@@ -217,7 +231,9 @@ users:
         assert_eq!(dev.namespace.as_deref(), Some("team-dev"));
         assert_eq!(dev.server.as_deref(), Some("https://dev.example.test:6443"));
         assert_eq!(dev.kubeconfig_path, path);
-        assert!(dev.id.as_str().ends_with("::dev"));
+        assert_eq!(dev.id.as_str().len(), 32);
+        assert!(dev.id.as_str().chars().all(|c| c.is_ascii_hexdigit()));
+        assert_ne!(dev.id, candidates[1].id);
     }
 
     #[tokio::test]
