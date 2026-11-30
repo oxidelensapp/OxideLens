@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 
-use crate::{ClusterCandidate, NamespaceSummary, OxideError, PodSummary};
+use crate::{ClusterCandidate, LogQuery, LogStream, NamespaceSummary, OxideError, PodSummary};
 
 /// Source of cluster contexts.
 ///
@@ -44,4 +44,10 @@ pub trait ClusterApi: Send + Sync {
 
     /// Lists pods in `namespace`.
     async fn list_pods(&self, namespace: &str) -> Result<Vec<PodSummary>, OxideError>;
+
+    /// Opens a log stream for the pod described by `query`.
+    ///
+    /// The stream is lazy: lines are fetched as the caller polls it. Dropping
+    /// the stream closes the upstream connection.
+    async fn log_stream(&self, query: &LogQuery) -> Result<LogStream, OxideError>;
 }
