@@ -66,6 +66,14 @@ The Tauri shell: window/menu/tray wiring, command handlers (thin), capabilities,
 renderer under `ui/`. Command handlers validate arguments, call services, and map errors to a
 serialisable envelope.
 
+The product renderer is the vendored Freelens UI at `vendor/freelens`, pinned to upstream
+`v2.1.0` (`c4700f9`). It is built for the webview by `vendor/freelens/freelens/vite.oxide.config.ts`;
+`vendor/freelens/oxide/` supplies the Tauri entry point, an `electron` shim, and Node polyfills.
+`ipcRenderer.invoke` and `send` are routed to the `freelens_ipc_invoke` / `freelens_ipc_send`
+commands, and renderer listeners receive one Tauri event (`freelens:ipc`) carrying the original
+channel and arguments. Upstream files are left untouched where a shim can carry the difference.
+Filesystem and process APIs fail loudly until they become Rust commands.
+
 ## 3. State and concurrency
 
 - Tokio multi-threaded runtime (Tauri default).

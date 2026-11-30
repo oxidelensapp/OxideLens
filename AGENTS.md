@@ -34,8 +34,9 @@ Non-goals (for now):
 Milestone 0 (repository bootstrap) is complete. Milestone 1 (foundation and first vertical
 slice) is in progress: the Cargo workspace, Tauri shell, kubeconfig discovery, connection
 lifecycle, namespace listing, the pod table, cancellable pod log streaming, the read-only
-pod manifest view, and the pod details panel are implemented. Live-cluster verification of the
-slice and the vendored renderer are the next milestones.
+pod manifest view, and the pod details panel are implemented. Phase 2 has started: the Freelens
+renderer is vendored at `v2.1.0` and builds for the webview; wiring its main-process channels to
+the Rust core and booting the root frame in Tauri are the next milestones.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.
@@ -53,6 +54,8 @@ apps/
     ui/             React renderer (Vite), typed bridge to the shell.
 docs/               Architecture, roadmap, parity matrix (EN + _RU).
 reference/          Local, git-ignored checkout of upstream Freelens. Never committed.
+vendor/freelens/    Vendored Freelens renderer at a pinned tag; oxide/ holds the Tauri entry and shims.
+scripts/            Repository tooling (vendoring, release checks, renderer builds).
 ```
 
 Dependency direction is strictly inward:
@@ -107,9 +110,10 @@ desktop -> oxidelens-app -> oxidelens-core
 - The renderer talks to Rust only through the typed bridge in `apps/desktop/ui/src/api`.
   Keep IPC payload types in one place and mirror them in Rust DTOs.
 - No Node.js APIs in the renderer. No `electron` imports.
-- UI parity target: the Freelens renderer. Until it is vendored (roadmap Phase 2), the interim
-  shell must follow the same layout primitives (sidebar, cluster frame, resource tables, dark
-  theme tokens) so the migration is mechanical.
+- UI parity target: the Freelens renderer, vendored at `vendor/freelens`. Its browser build uses
+  `vendor/freelens/oxide` for the Tauri entry, Electron shims, and Node polyfills. Do not edit
+  upstream files when a shim or an overlay in `oxide/` can carry the change. The interim shell
+  under `apps/desktop/ui` remains until the vendored renderer reaches parity.
 - Accessibility and keyboard behaviour are part of parity, not polish.
 
 ## 7. Extensions (deferred)

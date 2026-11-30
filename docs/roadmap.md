@@ -32,7 +32,7 @@ read-only manifest, with no Electron and no Node process at runtime.
 
 ## Phase 2 — Renderer parity
 
-- [ ] Vendor the upstream Freelens renderer at a pinned commit (`vendor/freelens`)
+- [x] Vendor the upstream Freelens renderer at a pinned commit (`vendor/freelens`, v2.1.0)
 - [ ] Replace Electron `ipcRenderer`/messaging injectables with a Tauri bridge
 - [ ] Theme, layout, navigation, and keyboard parity checks
 - [ ] Remove the interim shell once parity is verified

@@ -68,6 +68,14 @@ TLS работает через rustls с провайдером `ring` (фич�
 `ui/`. Обработчики валидируют аргументы, вызывают сервисы и отображают ошибки в
 сериализуемый конверт.
 
+Продуктовый рендерер — вендоренный UI Freelens в `vendor/freelens`, зафиксированный на
+upstream `v2.1.0` (`c4700f9`). Он собирается под webview конфигом
+`vendor/freelens/freelens/vite.oxide.config.ts`; `vendor/freelens/oxide/` содержит Tauri-вход,
+шим `electron` и Node-полифилы. `ipcRenderer.invoke` и `send` маршрутизируются в команды
+`freelens_ipc_invoke` / `freelens_ipc_send`, а слушатели рендерера получают одно Tauri-событие
+`freelens:ipc` с исходным каналом и аргументами. Upstream-файлы не трогаем там, где разницу
+можно вынести в шим. Filesystem и process API падают явно, пока не станут Rust-командами.
+
 ## 3. Состояние и конкурентность
 
 - Многопоточный рантайм Tokio (по умолчанию Tauri).
