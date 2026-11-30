@@ -1,0 +1,130 @@
+# Architecture
+
+OxideLens replaces the Electron/Node.js main process of Freelens with a Rust core while keeping
+the Freelens renderer as the user interface. This document describes the target architecture,
+the crate boundaries, and the decisions behind them.
+
+## 1. Runtime topology
+
+```
+┌───────────────────────────── WebView (React + TS) ─────────────────────────────┐
+│  Freelens renderer (vendored) / interim OxideLens shell                        │
+│  typed bridge: invoke(command, args) + listen(event)                            │
+└───────────────────────────────────┬────────────────────────────────────────────┘
+                                    │ Tauri IPC (JSON, camelCase)
+┌───────────────────────────────────▼────────────────────────────────────────────┐
+│ apps/desktop (Rust)  — commands, capabilities, window/menu, AppState           │
+│        │                                                                       │
+│        ▼                                                                       │
+│ crates/oxidelens-app — services: cluster registry, resource queries, streaming  │
+│        │            \                                                          │
+│        ▼             ▼                                                         │
+│ crates/oxidelens-core   crates/oxidelens-kube                                  │
+│ domain + ports          kube-rs adapters (kubeconfig, client, readers)          │
+└───────────────────────────────────┬────────────────────────────────────────────┘
+                                    │ HTTPS / WebSocket
+                              Kubernetes API server
+```
+
+The webview never talks to Kubernetes directly. It only calls typed Tauri commands and
+subscribes to typed events. This keeps credentials and transport in Rust.
+
+## 2. Crates
+
+### `oxidelens-core`
+
+Pure domain: identifiers, value objects, connection state, resource summaries, and the ports
+(traits) that adapters implement. No `tokio`, no `kube`, no `tauri`, no filesystem. This crate is
+the easiest to test and must stay dependency-light.
+
+Key ports (grow over time):
+
+- `KubeconfigSource` — discover kubeconfig paths and parse contexts.
+- `ClusterConnector` — establish and verify a connection for a context.
+- `NamespaceReader` / `PodReader` — query resources for a connected cluster.
+- `LogStream` — open a cancellable log stream.
+
+### `oxidelens-kube`
+
+Implements the core ports with `kube`/`kube-client`: kubeconfig discovery (`$KUBECONFIG`, then
+`~/.kube/config`), client construction, typed reads, watch streams, log streams. All Kubernetes
+and TLS details stay here. Errors are mapped to core error types; no `kube` types leak outward.
+
+### `oxidelens-app`
+
+Application services and use-cases. Holds the cluster registry keyed by `ClusterId`, validates
+inputs, orchestrates ports, and exposes DTO-shaped results to the desktop layer. It is
+transport-agnostic: the same services can be driven by Tauri, tests, or a future CLI.
+
+### `apps/desktop`
+
+The Tauri shell: window/menu/tray wiring, command handlers (thin), capabilities, and the React
+renderer under `ui/`. Command handlers validate arguments, call services, and map errors to a
+serialisable envelope.
+
+## 3. State and concurrency
+
+- Tokio multi-threaded runtime (Tauri default).
+- `AppState` holds `Arc` handles to services; Tauri manages it as shared state.
+- A `ClusterId` is a stable, opaque identifier derived from the kubeconfig context identity
+  (path + context name), never from a display name or list index.
+- Watch and log tasks are spawned per subscription and cancelled through `CancellationToken`
+  when the UI unsubscribes or the cluster disconnects. No orphaned tasks, no polling loops.
+- Backpressure: streams are coalesced/batched before crossing IPC; the UI receives deltas, not
+  full snapshots per event.
+
+## 4. Error model
+
+- Core defines `OxideError` with a `kind` (`InvalidInput`, `NotFound`, `Unauthorized`,
+  `Unavailable`, `Internal`) and a safe message.
+- Adapters attach context but must redact credentials, tokens, and certificate material.
+- The desktop layer serialises errors as `{ kind, message }`; the UI maps `kind` to the same
+  notification/error surfaces Freelens uses.
+
+## 5. Security
+
+- Kubeconfig files are read locally; they are never uploaded or sent to the webview.
+- The Tauri capability set is minimal: only the commands the renderer needs.
+- CSP is restrictive; no remote content is loaded into the main window.
+- Secrets are not logged. Debug logging of request headers/bodies is disabled by default.
+- Token refresh, exec credential plugins, and proxy support are implemented in Rust; plugin
+  execution runs as an explicit, auditable subprocess.
+
+## 6. Decisions (ADRs)
+
+### ADR-001 — Tauri instead of Electron
+
+Electron bundles Chromium and Node.js per app. Tauri uses the OS WebView and a Rust core, which
+matches the memory goal and keeps the renderer portable. Trade-off: WebView differences across
+platforms must be tested; macOS (WKWebView) is the reference platform first.
+
+### ADR-002 — Reuse the Freelens React renderer
+
+The UI must be identical. Freelens is MIT-licensed, so its renderer is vendored (pinned upstream
+commit) and its Electron messaging layer is replaced by a Tauri bridge. This is cheaper and more
+faithful than reimplementing thousands of components. Attribution is preserved in `NOTICE`.
+
+### ADR-003 — kube-rs as the Kubernetes client
+
+`kube`/`kube-client` provides typed resources, watches, exec, and port-forward with rustls. It is
+the de-facto Rust client and avoids reimplementing discovery, auth, and watch semantics.
+
+### ADR-004 — Ports and adapters, four crates
+
+Domain purity keeps business rules testable without a cluster and allows swapping transport
+(kube-rs, mocks, future extension host). The dependency rule is enforced by workspace review and
+`cargo deny`-style checks later.
+
+### ADR-005 — Interim UI shell
+
+Until the upstream renderer is vendored (Phase 2), `apps/desktop/ui` contains a deliberately
+small React shell that uses the same layout primitives and theme tokens. It exists to prove the
+IPC vertical slice and is expected to be replaced by the vendored renderer, not extended
+indefinitely.
+
+## 7. Build and packaging
+
+- `cargo` workspace builds the Rust side; Vite builds the renderer.
+- Tauri bundles the app: `.app`/`.dmg` on macOS, `.msi` and AppImage/deb later.
+- Release builds use LTO and `codegen-units = 1` for size and startup time.
+- Signing/notarisation are release concerns and are not part of local development.

@@ -1,0 +1,22 @@
+OxideLens
+=========
+
+OxideLens is an independent Rust reimplementation of the Freelens / OpenLens
+Kubernetes IDE. It reuses user-interface code and design assets from Freelens,
+which is distributed under the MIT License.
+
+Upstream project: https://github.com/freelensapp/freelens
+
+The following copyright notices apply to portions of this repository that are
+derived from Freelens:
+
+  Copyright (c) 2024-2026 Freelens Authors.
+  Copyright (c) 2022 OpenLens Authors.
+  Licensed under the MIT License.
+
+All original OxideLens code is:
+
+  Copyright (c) 2026 OxideLens Contributors.
+  Licensed under the MIT License.
+
+See LICENSE for the full license text.
