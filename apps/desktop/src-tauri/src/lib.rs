@@ -8,6 +8,7 @@
 
 mod commands;
 mod error;
+mod renderer_bridge;
 mod state;
 
 use std::sync::Arc;
@@ -27,6 +28,13 @@ pub fn run() {
         clusters: Arc::new(ClusterService::new(loader, connector)),
     };
 
+    let context = tauri::generate_context!();
+    tracing::debug!(
+        with_global_tauri = context.config().app.with_global_tauri,
+        frontend_dist = ?context.config().build.frontend_dist,
+        "tauri configuration"
+    );
+
     let result = tauri::Builder::default()
         .manage(state)
         .invoke_handler(tauri::generate_handler![
@@ -39,9 +47,14 @@ pub fn run() {
             commands::get_pod_detail,
             commands::get_pod_manifest,
             commands::start_pod_logs,
-            commands::stop_pod_logs
+            commands::stop_pod_logs,
+            renderer_bridge::freelens_ipc_invoke,
+            renderer_bridge::freelens_ipc_send,
+            renderer_bridge::freelens_open_external,
+            renderer_bridge::freelens_open_path,
+            renderer_bridge::freelens_show_item_in_folder
         ])
-        .run(tauri::generate_context!());
+        .run(context);
 
     if let Err(error) = result {
         tracing::error!(%error, "failed to run the OxideLens desktop shell");

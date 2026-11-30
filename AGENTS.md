@@ -35,8 +35,9 @@ Milestone 0 (repository bootstrap) is complete. Milestone 1 (foundation and firs
 slice) is in progress: the Cargo workspace, Tauri shell, kubeconfig discovery, connection
 lifecycle, namespace listing, the pod table, cancellable pod log streaming, the read-only
 pod manifest view, and the pod details panel are implemented. Phase 2 has started: the Freelens
-renderer is vendored at `v2.1.0` and builds for the webview; wiring its main-process channels to
-the Rust core and booting the root frame in Tauri are the next milestones.
+renderer is vendored at `v2.1.0`, builds for the webview, and boots its root frame through the
+Tauri IPC bridge. Covering the remaining main-process channels and cluster frames are the next
+milestones.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.

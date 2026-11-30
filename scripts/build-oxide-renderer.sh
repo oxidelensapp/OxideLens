@@ -20,7 +20,12 @@ fi
 
 cd "$vendor"
 
-npx --yes pnpm@12.21.0 install --frozen-lockfile
+if command -v pnpm >/dev/null 2>&1; then
+  pnpm install --frozen-lockfile
+else
+  npx --yes pnpm@12.21.0 install --frozen-lockfile
+fi
+
 ./node_modules/.bin/vite build --config freelens/vite.oxide.config.ts
 
 echo "Renderer written to vendor/freelens/oxide/dist"

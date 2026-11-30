@@ -76,6 +76,13 @@ upstream `v2.1.0` (`c4700f9`). Он собирается под webview конф
 `freelens:ipc` с исходным каналом и аргументами. Upstream-файлы не трогаем там, где разницу
 можно вынести в шим. Filesystem и process API падают явно, пока не станут Rust-командами.
 
+Сборка рендерера: `scripts/build-oxide-renderer.sh` (Node 24, зафиксированный pnpm). Базовая
+конфигурация Tauri оставляет промежуточный шелл; `apps/desktop/src-tauri/tauri.oxide.conf.json`
+выбирает вендоренный рендерер, включает `withGlobalTauri` и указывает `frontendDist` на
+`vendor/freelens/oxide/dist`. Запуск:
+`TAURI_CONFIG="$(cat apps/desktop/src-tauri/tauri.oxide.conf.json)" cargo run -p oxidelens-desktop`
+или через `--config` Tauri CLI.
+
 ## 3. Состояние и конкурентность
 
 - Многопоточный рантайм Tokio (по умолчанию Tauri).

@@ -34,6 +34,10 @@ Files that do not come from upstream are kept in `oxide/` and in
 
 - `oxide/` — Tauri entry point, Electron and Node shims, polyfills.
 - `freelens/vite.oxide.config.ts` — browser-target Vite configuration.
+- Root `package.json` / `pnpm-lock.yaml` — browser polyfill devDependencies:
+  `assert`, `buffer`, `events`, `path-browserify`, `process`, `stream-browserify`,
+  `url`, `util`, `os-browserify`, `crypto-browserify`, `timers-browserify`,
+  `browserify-zlib`, `vm-browserify`, `tty-browserify`.
 
 Keep changes to upstream files to a minimum. When a change is unavoidable,
 record it in `docs/architecture.md` and prefer a patch in `oxide/` over editing

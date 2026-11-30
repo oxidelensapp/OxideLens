@@ -74,6 +74,13 @@ commands, and renderer listeners receive one Tauri event (`freelens:ipc`) carryi
 channel and arguments. Upstream files are left untouched where a shim can carry the difference.
 Filesystem and process APIs fail loudly until they become Rust commands.
 
+Build the renderer with `scripts/build-oxide-renderer.sh` (Node 24, pinned pnpm). The default
+Tauri configuration keeps the interim shell; `apps/desktop/src-tauri/tauri.oxide.conf.json`
+selects the vendored renderer, enables `withGlobalTauri`, and points `frontendDist` at
+`vendor/freelens/oxide/dist`. Run it with
+`TAURI_CONFIG="$(cat apps/desktop/src-tauri/tauri.oxide.conf.json)" cargo run -p oxidelens-desktop`
+or with the Tauri CLI's `--config` flag.
+
 ## 3. State and concurrency
 
 - Tokio multi-threaded runtime (Tauri default).

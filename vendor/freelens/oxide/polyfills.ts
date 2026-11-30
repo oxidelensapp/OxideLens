@@ -11,10 +11,11 @@ type GlobalWithNode = typeof globalThis & {
 
 const globalWithNode = globalThis as GlobalWithNode;
 
-globalWithNode.process = Object.assign({}, process, {
+globalWithNode.process = Object.assign(process, {
   env: { ...process.env, NODE_ENV: "production" },
   isMainFrame: true,
   platform: "darwin",
+  emitWarning: (warning: unknown) => console.warn(warning),
 });
 globalWithNode.Buffer = Buffer;
 globalWithNode.global = globalThis;

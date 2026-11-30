@@ -35,7 +35,8 @@ Electron и Node.js используется ядро на Rust, а вместо
 работе: готовы Cargo workspace, Tauri-шелл, поиск kubeconfig, жизненный цикл подключения,
 список namespace'ов, таблица pod'ов, отменяемый стриминг логов, read-only просмотр манифеста
 и панель деталей pod'а. Этап 2 начат: рендерер Freelens вендорен на `v2.1.0` и собирается под
-webview; далее — привязка main-каналов к Rust-ядру и запуск root frame в Tauri.
+webview и запускает root frame через Tauri IPC-мост. Далее — покрытие остальных main-каналов
+и cluster frames.
 
 Актуальный чек-лист — в `docs/roadmap.md`, матрица функций — в `docs/upstream-parity.md`.
 Обновляйте оба файла при закрытии функции.

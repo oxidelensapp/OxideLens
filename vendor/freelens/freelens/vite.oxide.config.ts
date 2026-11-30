@@ -21,14 +21,19 @@ const aliases: Array<{ find: RegExp; replacement: string }> = [
   { find: /^(node:)?events$/, replacement: "events" },
   { find: /^(node:)?fs$/, replacement: resolve(oxide, "fs-shim.ts") },
   { find: /^(node:)?fs\/promises$/, replacement: resolve(oxide, "fs-promises-shim.ts") },
-  { find: /^(node:)?os$/, replacement: "os-browserify/browser" },
-  { find: /^(node:)?path$/, replacement: "path-browserify" },
+  // graceful-fs monkey-patches its `require("fs")` result; the shim is an ES
+  // module namespace, whose properties are getters. Use the shim directly.
+  { find: /^graceful-fs$/, replacement: resolve(oxide, "fs-shim.ts") },
+  { find: /^(node:)?os$/, replacement: resolve(oxide, "os-shim.ts") },
+  { find: /^(node:)?path$/, replacement: resolve(oxide, "path-shim.ts") },
   { find: /^(node:)?process$/, replacement: "process/browser" },
   { find: /^(node:)?stream$/, replacement: "stream-browserify" },
   { find: /^(node:)?timers$/, replacement: "timers-browserify" },
   { find: /^(node:)?tty$/, replacement: "tty-browserify" },
   { find: /^(node:)?url$/, replacement: "url" },
-  { find: /^(node:)?util$/, replacement: "util" },
+  // Only the `node:` specifier: the shim itself imports the `util` package,
+  // and aliasing the bare name would make that import resolve to the shim.
+  { find: /^node:util$/, replacement: resolve(oxide, "util-shim.ts") },
   { find: /^(node:)?vm$/, replacement: "vm-browserify" },
   { find: /^(node:)?zlib$/, replacement: "browserify-zlib" },
 ];

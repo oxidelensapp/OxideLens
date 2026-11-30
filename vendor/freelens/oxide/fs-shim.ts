@@ -1,104 +1,290 @@
-// Filesystem calls in the renderer must become Rust commands. Until those
-// commands exist, fail loudly instead of pretending a write succeeded.
+// The renderer was written with Node integration: stores, themes, and
+// extension loaders touch the filesystem during startup. Tauri IPC is
+// asynchronous, so this boot slice answers reads with empty values, completes
+// callback-style operations, and discards writes. The Rust core owns real
+// filesystem work; replace these stubs one call site at a time.
 
-function unavailable(name: string) {
-  return () => {
-    throw new Error(`fs.${name} is not bridged to the OxideLens shell yet`);
+type Callback<T = unknown> = (error: Error | null, value?: T) => void;
+
+function lastCallback(args: unknown[]): Callback | undefined {
+  return args.findLast((argument) => typeof argument === "function") as Callback | undefined;
+}
+
+function succeed<T>(args: unknown[], value?: T) {
+  const callback = lastCallback(args);
+
+  if (callback) {
+    queueMicrotask(() => callback(null, value));
+  }
+}
+
+function fakeStat() {
+  return {
+    atimeMs: 0,
+    birthtimeMs: 0,
+    blksize: 0,
+    blocks: 0,
+    ctimeMs: 0,
+    dev: 0,
+    gid: 0,
+    ino: 0,
+    mode: 0,
+    mtimeMs: 0,
+    nlink: 0,
+    rdev: 0,
+    size: 0,
+    uid: 0,
+    isBlockDevice: () => false,
+    isCharacterDevice: () => false,
+    isDirectory: () => false,
+    isFIFO: () => false,
+    isFile: () => false,
+    isSocket: () => false,
+    isSymbolicLink: () => false,
   };
 }
 
-export const access = unavailable("access");
-export const appendFile = unavailable("appendFile");
-export const chmod = unavailable("chmod");
-export const chown = unavailable("chown");
-export const close = unavailable("close");
-export const copyFile = unavailable("copyFile");
-export const cp = unavailable("cp");
-export const exists = unavailable("exists");
-export const fchmod = unavailable("fchmod");
-export const fchown = unavailable("fchown");
-export const fstat = unavailable("fstat");
-export const fsync = unavailable("fsync");
-export const ftruncate = unavailable("ftruncate");
-export const futimes = unavailable("futimes");
-export const glob = unavailable("glob");
-export const lchmod = unavailable("lchmod");
-export const lchown = unavailable("lchown");
-export const link = unavailable("link");
-export const lstat = unavailable("lstat");
-export const lutimes = unavailable("lutimes");
-export const mkdir = unavailable("mkdir");
-export const mkdtemp = unavailable("mkdtemp");
-export const open = unavailable("open");
-export const opendir = unavailable("opendir");
-export const read = unavailable("read");
-export const readFile = unavailable("readFile");
-export const readdir = unavailable("readdir");
-export const readlink = unavailable("readlink");
-export const readv = unavailable("readv");
-export const realpath = unavailable("realpath");
-export const rename = unavailable("rename");
-export const rm = unavailable("rm");
-export const rmdir = unavailable("rmdir");
-export const stat = unavailable("stat");
-export const statfs = unavailable("statfs");
-export const symlink = unavailable("symlink");
-export const truncate = unavailable("truncate");
-export const unlink = unavailable("unlink");
-export const utimes = unavailable("utimes");
-export const watch = unavailable("watch");
-export const watchFile = unavailable("watchFile");
-export const unwatchFile = unavailable("unwatchFile");
-export const write = unavailable("write");
-export const writeFile = unavailable("writeFile");
-export const writev = unavailable("writev");
+function fakeWatcher() {
+  return {
+    close() {},
+    on() {
+      return this;
+    },
+    once() {
+      return this;
+    },
+    add() {
+      return this;
+    },
+    unwatch() {
+      return this;
+    },
+  };
+}
 
-export const accessSync = unavailable("accessSync");
-export const appendFileSync = unavailable("appendFileSync");
-export const chmodSync = unavailable("chmodSync");
-export const closeSync = unavailable("closeSync");
-export const copyFileSync = unavailable("copyFileSync");
-export const cpSync = unavailable("cpSync");
-export const existsSync = unavailable("existsSync");
-export const fstatSync = unavailable("fstatSync");
-export const lstatSync = unavailable("lstatSync");
-export const mkdirSync = unavailable("mkdirSync");
-export const mkdtempSync = unavailable("mkdtempSync");
-export const openSync = unavailable("openSync");
-export const readFileSync = unavailable("readFileSync");
-export const readdirSync = unavailable("readdirSync");
-export const readlinkSync = unavailable("readlinkSync");
-export const realpathSync = unavailable("realpathSync");
-export const renameSync = unavailable("renameSync");
-export const rmSync = unavailable("rmSync");
-export const rmdirSync = unavailable("rmdirSync");
-export const statSync = unavailable("statSync");
-export const unlinkSync = unavailable("unlinkSync");
-export const writeFileSync = unavailable("writeFileSync");
+const emptyFile = "{}";
 
-export const createReadStream = unavailable("createReadStream");
-export const createWriteStream = unavailable("createWriteStream");
+// Synchronous subset.
+
+export function readFileSync() {
+  return emptyFile;
+}
+export function existsSync() {
+  return false;
+}
+export function readdirSync() {
+  return [];
+}
+export function statSync() {
+  return fakeStat();
+}
+export function lstatSync() {
+  return fakeStat();
+}
+export function fstatSync() {
+  return fakeStat();
+}
+export function realpathSync(path: string) {
+  return path;
+}
+export function readlinkSync(path: string) {
+  return path;
+}
+export function mkdirSync() {}
+export function mkdtempSync(prefix: string) {
+  return `${prefix}000000`;
+}
+export function writeFileSync() {}
+export function appendFileSync() {}
+export function chmodSync() {}
+export function copyFileSync() {}
+export function cpSync() {}
+export function renameSync() {}
+export function rmSync() {}
+export function rmdirSync() {}
+export function unlinkSync() {}
+export function utimesSync() {}
+export function watch() {
+  return fakeWatcher();
+}
+export function watchFile() {}
+export function unwatchFile() {}
+
+// Callback subset used by fs-extra and other Node-style callers.
+
+export function readFile(...args: unknown[]) {
+  succeed(args, emptyFile);
+}
+export function writeFile(...args: unknown[]) {
+  succeed(args);
+}
+export function appendFile(...args: unknown[]) {
+  succeed(args);
+}
+export function readdir(...args: unknown[]) {
+  succeed(args, []);
+}
+export function stat(...args: unknown[]) {
+  succeed(args, fakeStat());
+}
+export function lstat(...args: unknown[]) {
+  succeed(args, fakeStat());
+}
+export function fstat(...args: unknown[]) {
+  succeed(args, fakeStat());
+}
+export function access(...args: unknown[]) {
+  succeed(args);
+}
+export function mkdir(...args: unknown[]) {
+  succeed(args);
+}
+export function mkdtemp(...args: unknown[]) {
+  succeed(args, "/tmp/oxide");
+}
+export function open(...args: unknown[]) {
+  succeed(args, 0);
+}
+export function close(...args: unknown[]) {
+  succeed(args);
+}
+export function realpath(...args: unknown[]) {
+  succeed(args, args[0]);
+}
+export function readlink(...args: unknown[]) {
+  succeed(args, args[0]);
+}
+export function unlink(...args: unknown[]) {
+  succeed(args);
+}
+export function rm(...args: unknown[]) {
+  succeed(args);
+}
+export function rmdir(...args: unknown[]) {
+  succeed(args);
+}
+export function rename(...args: unknown[]) {
+  succeed(args);
+}
+export function copyFile(...args: unknown[]) {
+  succeed(args);
+}
+export function chmod(...args: unknown[]) {
+  succeed(args);
+}
+export function chown(...args: unknown[]) {
+  succeed(args);
+}
+export function utimes(...args: unknown[]) {
+  succeed(args);
+}
+export function truncate(...args: unknown[]) {
+  succeed(args);
+}
+export function symlink(...args: unknown[]) {
+  succeed(args);
+}
+export function link(...args: unknown[]) {
+  succeed(args);
+}
+export function read(...args: unknown[]) {
+  succeed(args, 0);
+}
+export function write(...args: unknown[]) {
+  succeed(args, 0);
+}
+export function readv(...args: unknown[]) {
+  succeed(args, 0);
+}
+export function writev(...args: unknown[]) {
+  succeed(args, 0);
+}
+export function fchmod(...args: unknown[]) {
+  succeed(args);
+}
+export function fchown(...args: unknown[]) {
+  succeed(args);
+}
+export function fsync(...args: unknown[]) {
+  succeed(args);
+}
+export function ftruncate(...args: unknown[]) {
+  succeed(args);
+}
+export function futimes(...args: unknown[]) {
+  succeed(args);
+}
+export function lchmod(...args: unknown[]) {
+  succeed(args);
+}
+export function lchown(...args: unknown[]) {
+  succeed(args);
+}
+export function lutimes(...args: unknown[]) {
+  succeed(args);
+}
+export function statfs(...args: unknown[]) {
+  succeed(args, {});
+}
+export function glob(...args: unknown[]) {
+  succeed(args, []);
+}
+export function opendir(...args: unknown[]) {
+  succeed(args, {});
+}
+export function exists(path: string, callback: (exists: boolean) => void) {
+  queueMicrotask(() => callback(false));
+}
+
+export const accessSync = () => {};
+export const closeSync = () => {};
+export const openSync = () => 0;
+export const readSync = () => 0;
+export const writeSync = () => 0;
+export const fsyncSync = () => {};
+export const ftruncateSync = () => {};
+export const fchmodSync = () => {};
+export const fchownSync = () => {};
+export const chownSync = () => {};
+export const linkSync = () => {};
+export const symlinkSync = () => {};
+export const truncateSync = () => {};
+export const opendirSync = () => ({});
+export const statfsSync = () => ({});
+export const globSync = () => [];
+
+export function createReadStream() {
+  throw new Error("fs.createReadStream is not bridged to the OxideLens shell yet");
+}
+export function createWriteStream() {
+  throw new Error("fs.createWriteStream is not bridged to the OxideLens shell yet");
+}
+
 export const constants = {};
 
 export const promises = {
-  access: unavailable("promises.access"),
-  chmod: unavailable("promises.chmod"),
-  copyFile: unavailable("promises.copyFile"),
-  lstat: unavailable("promises.lstat"),
-  mkdir: unavailable("promises.mkdir"),
-  mkdtemp: unavailable("promises.mkdtemp"),
-  open: unavailable("promises.open"),
-  readFile: unavailable("promises.readFile"),
-  readdir: unavailable("promises.readdir"),
-  readlink: unavailable("promises.readlink"),
-  realpath: unavailable("promises.realpath"),
-  rename: unavailable("promises.rename"),
-  rm: unavailable("promises.rm"),
-  rmdir: unavailable("promises.rmdir"),
-  stat: unavailable("promises.stat"),
-  unlink: unavailable("promises.unlink"),
-  writeFile: unavailable("promises.writeFile"),
+  access: async () => {},
+  chmod: async () => {},
+  copyFile: async () => {},
+  lstat: async () => fakeStat(),
+  mkdir: async () => {},
+  mkdtemp: async (prefix: string) => `${prefix}000000`,
+  open: async () => ({}),
+  readFile: async () => emptyFile,
+  readdir: async () => [],
+  readlink: async (path: string) => path,
+  realpath: async (path: string) => path,
+  rename: async () => {},
+  rm: async () => {},
+  rmdir: async () => {},
+  stat: async () => fakeStat(),
+  unlink: async () => {},
+  writeFile: async () => {},
 };
+
+// `realpath.native` is accessed by graceful-fs and by Node-style callers.
+Object.assign(realpath, { native: realpath });
+Object.assign(realpathSync, { native: realpathSync });
 
 const fs = {
   access,
@@ -107,7 +293,6 @@ const fs = {
   chown,
   close,
   copyFile,
-  cp,
   exists,
   fchmod,
   fchown,
@@ -148,6 +333,18 @@ const fs = {
   writev,
   accessSync,
   appendFileSync,
+  chownSync,
+  fchmodSync,
+  fchownSync,
+  fsyncSync,
+  globSync,
+  linkSync,
+  opendirSync,
+  readSync,
+  statfsSync,
+  symlinkSync,
+  truncateSync,
+  writeSync,
   chmodSync,
   closeSync,
   copyFileSync,

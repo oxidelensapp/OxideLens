@@ -26,6 +26,7 @@ oxidelens-app.workspace = true
 oxidelens-core.workspace = true
 oxidelens-kube.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 tauri.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
