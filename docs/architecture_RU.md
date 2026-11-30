@@ -129,4 +129,9 @@ React-шелл с теми же примитивами раскладки и т�
 - Rust-часть собирается workspace'ом `cargo`; рендерер — Vite.
 - Tauri собирает приложение: `.app`/`.dmg` на macOS, позже `.msi` и AppImage/deb.
 - Релизные сборки используют LTO и `codegen-units = 1` ради размера и скорости старта.
+- CI проверяет форматирование, линты, тесты и рендерер на каждый push в `main`
+  и каждый pull request (`.github/workflows/ci.yml`).
+- Релизы выпускаются по тегу: push строгого тега `vX.Y.Z` запускает
+  `.github/workflows/release.yml`, сверяет тег с версиями workspace и рендерера,
+  собирает arm64-бандлы macOS и публикует GitHub Release. См. `docs/releasing_RU.md`.
 - Подпись/нотаризация — забота релиза, не локальной разработки.

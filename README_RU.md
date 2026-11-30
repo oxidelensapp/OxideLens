@@ -1,5 +1,8 @@
 # OxideLens
 
+[![CI](https://github.com/tox1koman/OxideLens/actions/workflows/ci.yml/badge.svg)](https://github.com/tox1koman/OxideLens/actions/workflows/ci.yml)
+[![Release](https://github.com/tox1koman/OxideLens/actions/workflows/release.yml/badge.svg)](https://github.com/tox1koman/OxideLens/actions/workflows/release.yml)
+
 OxideLens — переписывание [Freelens](https://github.com/freelensapp/freelens) (Kubernetes IDE,
 поддерживаемый форк OpenLens) на Rust. Цель — полный функциональный паритет с тем же
 интерфейсом, но с Rust-ядром и оболочкой Tauri вместо Electron и Node.js.
@@ -48,6 +51,12 @@ cargo run -p oxidelens-desktop
 Debug-сборка загружает dev-сервер Vite (`http://localhost:5173`), поэтому сначала запустите
 его. Release-сборка встраивает `apps/desktop/ui/dist`; выполните `npm run build` перед
 `cargo build --release`.
+
+## Релизы
+
+Стабильные сборки под macOS публикуются по SemVer-тегам (`vX.Y.Z`) на странице
+[GitHub Releases](https://github.com/tox1koman/OxideLens/releases). Правила
+тегов и версий — в [`docs/releasing_RU.md`](docs/releasing_RU.md).
 
 ## Лицензия и авторство
 

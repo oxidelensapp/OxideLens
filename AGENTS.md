@@ -148,6 +148,9 @@ speaking a versioned protocol to the Rust core. Until then:
   branch after merge only if it has no follow-up work.
 - Never commit secrets, `.env*`, kubeconfigs, or the `reference/` checkout.
 - `.gitignore` is authoritative; review `git status` and stage explicit paths.
+- Releases are cut from `main` only: bump the workspace and renderer versions,
+  merge a `chore(release): vX.Y.Z` commit, then push an annotated `vX.Y.Z` tag.
+  Tags must be strict SemVer and match the versions; see `docs/releasing.md`.
 
 ## 10. Documentation
 
