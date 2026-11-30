@@ -13,9 +13,9 @@ parity matrix is updated.
 
 ## Phase 1 — Foundation and first vertical slice (in progress)
 
-- [ ] Cargo workspace: `oxidelens-core`, `oxidelens-kube`, `oxidelens-app`, `apps/desktop`
-- [ ] Tauri shell that starts, loads the renderer, and exposes typed commands
-- [ ] Kubeconfig discovery (`$KUBECONFIG`, `~/.kube/config`) and context listing
+- [x] Cargo workspace: `oxidelens-core`, `oxidelens-kube`, `oxidelens-app`, `apps/desktop`
+- [x] Tauri shell that starts, loads the renderer, and exposes typed commands
+- [x] Kubeconfig discovery (`$KUBECONFIG`, `~/.kube/config`) and context listing
 - [ ] Connect/disconnect lifecycle with typed connection state
 - [ ] Namespace listing, pod listing per namespace
 - [ ] Pod log streaming with cancellation

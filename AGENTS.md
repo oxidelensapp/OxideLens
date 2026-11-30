@@ -31,7 +31,9 @@ Non-goals (for now):
 
 ## 2. Current status
 
-Milestone 0 — repository bootstrap (docs, licence, conventions).
+Milestone 0 (repository bootstrap) is complete. Milestone 1 (foundation and first vertical
+slice) is in progress: the Cargo workspace, Tauri shell, and kubeconfig discovery with a
+cluster-context list are implemented; connection lifecycle, namespaces, pods, and logs are next.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.

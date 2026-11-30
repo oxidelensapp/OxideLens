@@ -1,0 +1,44 @@
+#![forbid(unsafe_code)]
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
+//! OxideLens desktop shell.
+//!
+//! The shell wires the Tauri runtime to application services. Command handlers
+//! stay thin: they validate inputs, delegate to `oxidelens-app`, and map errors
+//! to the IPC envelope. Business logic belongs in the service crates.
+
+mod commands;
+mod error;
+mod state;
+
+use std::sync::Arc;
+
+use oxidelens_app::ClusterService;
+use oxidelens_kube::KubeconfigDiscovery;
+
+pub use state::AppState;
+
+/// Starts the Tauri application and blocks until the last window closes.
+pub fn run() {
+    init_tracing();
+
+    let loader = Arc::new(KubeconfigDiscovery::from_env());
+    let state = AppState {
+        clusters: Arc::new(ClusterService::new(loader)),
+    };
+
+    let result = tauri::Builder::default()
+        .manage(state)
+        .invoke_handler(tauri::generate_handler![commands::list_clusters])
+        .run(tauri::generate_context!());
+
+    if let Err(error) = result {
+        tracing::error!(%error, "failed to run the OxideLens desktop shell");
+        std::process::exit(1);
+    }
+}
+
+fn init_tracing() {
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
+    let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
+}

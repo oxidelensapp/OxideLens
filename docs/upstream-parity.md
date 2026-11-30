@@ -9,7 +9,7 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 
 | Feature | Upstream area | Status |
 | --- | --- | --- |
-| Kubeconfig discovery and context list | `core/features/add-cluster`, main cluster manager | ~ |
+| Kubeconfig discovery and context list | `core/features/add-cluster`, main cluster manager | x |
 | Connect / disconnect lifecycle | main cluster manager | ~ |
 | Cluster sidebar and status | `cluster-sidebar`, `core/renderer/frames` | — |
 | Namespace filtering | `core/features/namespace-filtering` | — |

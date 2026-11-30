@@ -1,0 +1,24 @@
+[package]
+name = "oxidelens-kube"
+description = "kube-rs adapters implementing OxideLens ports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+kube.workspace = true
+oxidelens-core.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+k8s-openapi.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt"] }
+
+[lints]
+workspace = true
