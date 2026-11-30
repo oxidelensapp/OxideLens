@@ -1,7 +1,8 @@
 # Releasing
 
 OxideLens ships only stable SemVer releases. Every release is built on macOS
-(arm64) by GitHub Actions and published to the [Releases][releases] page.
+(arm64) by GitHub Actions on the hosted `macos-14` runner and published to the
+[Releases][releases] page.
 
 ## Rules
 
