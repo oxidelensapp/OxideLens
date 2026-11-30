@@ -70,6 +70,21 @@ impl OxideError {
         Self::InvalidInput(message.into())
     }
 
+    /// Builds a not-found error.
+    pub fn not_found(message: impl Into<String>) -> Self {
+        Self::NotFound(message.into())
+    }
+
+    /// Builds an unauthorized error.
+    pub fn unauthorized(message: impl Into<String>) -> Self {
+        Self::Unauthorized(message.into())
+    }
+
+    /// Builds an unavailable error.
+    pub fn unavailable(message: impl Into<String>) -> Self {
+        Self::Unavailable(message.into())
+    }
+
     /// Builds an internal error.
     pub fn internal(message: impl Into<String>) -> Self {
         Self::Internal(message.into())

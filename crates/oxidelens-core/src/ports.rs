@@ -1,6 +1,8 @@
+use std::sync::Arc;
+
 use async_trait::async_trait;
 
-use crate::{ClusterCandidate, OxideError};
+use crate::{ClusterCandidate, NamespaceSummary, OxideError, PodSummary};
 
 /// Source of cluster contexts.
 ///
@@ -14,4 +16,32 @@ pub trait KubeconfigLoader: Send + Sync {
     /// Returns an empty list when no kubeconfig file exists; a missing file is
     /// not an error because a fresh installation has nothing to load.
     async fn load(&self) -> Result<Vec<ClusterCandidate>, OxideError>;
+}
+
+/// Establishes a connection to the cluster referenced by a candidate.
+///
+/// The returned handle is safe to share across tasks and owns its own client.
+/// Implementations must verify reachability before returning.
+#[async_trait]
+pub trait ClusterConnector: Send + Sync {
+    /// Connects to the cluster described by `candidate`.
+    async fn connect(
+        &self,
+        candidate: &ClusterCandidate,
+    ) -> Result<Arc<dyn ClusterApi>, OxideError>;
+}
+
+/// Read operations against one connected cluster.
+///
+/// Implementations are transport-specific; callers only see domain summaries.
+#[async_trait]
+pub trait ClusterApi: Send + Sync {
+    /// Returns the version string reported by the API server.
+    async fn server_version(&self) -> Result<String, OxideError>;
+
+    /// Lists namespaces visible to the current credentials.
+    async fn list_namespaces(&self) -> Result<Vec<NamespaceSummary>, OxideError>;
+
+    /// Lists pods in `namespace`.
+    async fn list_pods(&self, namespace: &str) -> Result<Vec<PodSummary>, OxideError>;
 }
