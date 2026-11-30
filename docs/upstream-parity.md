@@ -1,0 +1,80 @@
+# Upstream parity matrix
+
+Status legend: `—` not started, `~` in progress, `x` done.
+
+Upstream reference: [freelensapp/freelens](https://github.com/freelensapp/freelens).
+Update this file whenever a feature lands; it is the checklist for "all OpenLens features".
+
+## Clusters and navigation
+
+| Feature | Upstream area | Status |
+| --- | --- | --- |
+| Kubeconfig discovery and context list | `core/features/add-cluster`, main cluster manager | ~ |
+| Connect / disconnect lifecycle | main cluster manager | ~ |
+| Cluster sidebar and status | `cluster-sidebar`, `core/renderer/frames` | — |
+| Namespace filtering | `core/features/namespace-filtering` | — |
+| Resource search and command palette | `command-pallet`, `search-store` | — |
+| Hotbar and favourites | `hotbar`, `favorites` | — |
+| Multi-window / deep links (`lens://`) | `protocol-handler` | — |
+
+## Workloads
+
+| Feature | Upstream area | Status |
+| --- | --- | --- |
+| Pods list, details, logs | `core/features/pod-logs`, `kube-object` | ~ |
+| Pod terminal (exec) | `pod-terminal`, `terminal` | — |
+| Port-forward | `core/renderer/port-forward` | — |
+| Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |
+| Jobs and CronJobs | `core/features/workloads` | — |
+| Scale, restart, delete, edit | resource actions | — |
+
+## Config and storage
+
+| Feature | Upstream area | Status |
+| --- | --- | --- |
+| ConfigMaps and Secrets (masked) | `kube-object`, editing | — |
+| HPA, LimitRanges, ResourceQuotas, PDBs | resource registries | — |
+| PersistentVolumes / Claims / StorageClasses | `persistent-storage` | — |
+| Namespaces and Nodes | resource registries | — |
+
+## Network and access
+
+| Feature | Upstream area | Status |
+| --- | --- | --- |
+| Services, Endpoints, EndpointSlices | resource registries | — |
+| Ingresses and NetworkPolicies | resource registries | — |
+| ServiceAccounts, Roles, Bindings | resource registries | — |
+| CRDs and custom resources | `custom-resources` | — |
+| Events | resource registries | — |
+
+## Operations
+
+| Feature | Upstream area | Status |
+| --- | --- | --- |
+| Helm releases and charts | `core/features/helm-releases`, `helm-charts` | — |
+| Metrics (Prometheus) dashboards | `metrics`, `core/features/metrics` | — |
+| Catalog (cluster templates/apps) | `catalog` | — |
+| Logs to file / debug containers | `population-of-logs-to-a-file`, `debug-containers` | — |
+| Shell sync and standalone terminal | `shell-sync`, `standalone-terminal` | — |
+
+## Platform
+
+| Feature | Upstream area | Status |
+| --- | --- | --- |
+| Preferences | `core/features/preferences` | — |
+| Themes | `theme`, `docs/themes.md` | — |
+| Status bar | `status-bar` | — |
+| Kubeconfig add/remove/merge | `add-cluster`, main | — |
+| SSO/OIDC and proxy | `resolve-system-proxy`, main auth | — |
+| Extensions (JS API and catalog) | `core/extensions`, `extensions` | — |
+| Auto-update and notifications | main | — |
+| Tray, menu, app lifecycle | `application-menu`, `quitting-and-restarting-the-app` | — |
+
+## Non-functional
+
+| Target | Status |
+| --- | --- |
+| Idle < 150 MB RSS | — (measured after Phase 2) |
+| Connected, 5k pods < 400 MB RSS | — |
+| Cold start < 1.5 s | — |
+| No polling; event-driven watches | ~ (design rule) |

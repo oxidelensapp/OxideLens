@@ -1,0 +1,71 @@
+# Roadmap
+
+Phases are ordered by dependency, not by marketing value. Each phase ships in short-lived
+branches merged into `main`. A phase is complete only when its exit criteria are met and the
+parity matrix is updated.
+
+## Phase 0 — Repository bootstrap (done)
+
+- [x] MIT licence with upstream attribution (`LICENSE`, `NOTICE`)
+- [x] `AGENTS.md` / `AGENTS_RU.md` conventions
+- [x] Rust toolchain pinned, formatting and lint policy
+- [x] Architecture, roadmap, parity matrix (EN + RU)
+
+## Phase 1 — Foundation and first vertical slice (in progress)
+
+- [ ] Cargo workspace: `oxidelens-core`, `oxidelens-kube`, `oxidelens-app`, `apps/desktop`
+- [ ] Tauri shell that starts, loads the renderer, and exposes typed commands
+- [ ] Kubeconfig discovery (`$KUBECONFIG`, `~/.kube/config`) and context listing
+- [ ] Connect/disconnect lifecycle with typed connection state
+- [ ] Namespace listing, pod listing per namespace
+- [ ] Pod log streaming with cancellation
+- [ ] Read-only YAML view of a resource
+- [ ] Interim UI shell: sidebar with contexts, cluster frame, resource table
+- [ ] Unit/integration tests with fixtures; `fmt`, `clippy -D warnings`, `cargo test` green
+
+Exit criteria: launch the app against a real cluster, browse namespaces/pods, open logs and a
+read-only manifest, with no Electron and no Node process at runtime.
+
+## Phase 2 — Renderer parity
+
+- [ ] Vendor the upstream Freelens renderer at a pinned commit (`vendor/freelens`)
+- [ ] Replace Electron `ipcRenderer`/messaging injectables with a Tauri bridge
+- [ ] Theme, layout, navigation, and keyboard parity checks
+- [ ] Remove the interim shell once parity is verified
+
+Exit criteria: side-by-side screenshot parity for core screens; renderer runs unmodified apart
+from the transport adapter.
+
+## Phase 3 — Resource coverage
+
+- [ ] Workloads: Deployments, StatefulSets, DaemonSets, Jobs, CronJobs, ReplicaSets, Pods
+- [ ] Config: ConfigMaps, Secrets (masked), HPA, LimitRanges, ResourceQuotas, PDBs
+- [ ] Network: Services, Endpoints, Ingresses, NetworkPolicies, EndpointSlices
+- [ ] Storage: PVs, PVCs, StorageClasses
+- [ ] Access: ServiceAccounts, Roles, RoleBindings, ClusterRoles, ClusterRoleBindings
+- [ ] CRDs and custom resources; Events; Nodes; Namespaces
+- [ ] Resource actions: scale, restart, delete, cordon/drain, edit YAML
+
+## Phase 4 — Cluster workflows
+
+- [ ] Exec/terminal (PTY) in pods and nodes
+- [ ] Port-forward with lifecycle management
+- [ ] Helm releases and charts (repositories, install/upgrade/rollback)
+- [ ] Metrics (Prometheus integration), cluster and workload dashboards
+- [ ] Catalog of cluster templates/apps
+- [ ] Multi-cluster workspace and cluster switching
+
+## Phase 5 — Platform features
+
+- [ ] Preferences, hotbar, favourites, status bar
+- [ ] Kubeconfig management (add/remove contexts, merge paths)
+- [ ] Proxy support and SSO/OIDC flows
+- [ ] Deep links (`lens://`), tray, menus, multi-window
+- [ ] Notifications and update checks
+
+## Phase 6 — Extensions and hardening
+
+- [ ] Extension host compatibility layer (Node sidecar), versioned protocol
+- [ ] Performance benchmarks against the budgets in `AGENTS.md`
+- [ ] Packaging, signing, notarisation; Windows and Linux builds
+- [ ] Security review (capabilities, CSP, credential handling)
