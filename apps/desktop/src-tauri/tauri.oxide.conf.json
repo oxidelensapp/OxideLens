@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeDevCommand": "../../../scripts/dev-oxide-renderer.sh",
+    "devUrl": "http://localhost:4173",
+    "beforeBuildCommand": "../../../scripts/build-oxide-renderer.sh",
+    "frontendDist": "../../../vendor/freelens/oxide/dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src ipc: http://ipc.localhost"
+    }
+  }
+}

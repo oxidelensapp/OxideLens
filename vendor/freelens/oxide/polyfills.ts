@@ -1,0 +1,23 @@
+import { Buffer } from "buffer";
+import process from "process";
+
+type GlobalWithNode = typeof globalThis & {
+  Buffer?: typeof Buffer;
+  global?: typeof globalThis;
+  process?: typeof process & { isMainFrame?: boolean };
+  setImmediate?: (callback: (...args: unknown[]) => void, ...args: unknown[]) => unknown;
+  clearImmediate?: (handle: unknown) => void;
+};
+
+const globalWithNode = globalThis as GlobalWithNode;
+
+globalWithNode.process = Object.assign(process, {
+  env: { ...process.env, NODE_ENV: "production" },
+  isMainFrame: true,
+  platform: "darwin",
+  emitWarning: (warning: unknown) => console.warn(warning),
+});
+globalWithNode.Buffer = Buffer;
+globalWithNode.global = globalThis;
+globalWithNode.setImmediate ??= (callback, ...args) => setTimeout(callback, 0, ...args);
+globalWithNode.clearImmediate ??= (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>);

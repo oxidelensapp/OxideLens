@@ -1,0 +1,51 @@
+# OxideLens renderer entry
+
+The upstream Freelens renderer is written for an Electron renderer with Node
+integration. This directory supplies the browser-side substitutions:
+
+- `index.html`, `index.ts` — Tauri entry point; imports the upstream renderer.
+- `polyfills.ts` — `process`, `Buffer`, `global`, and `setImmediate` globals.
+- `electron-shim.ts` — `ipcRenderer`, `shell`, `webFrame`, and inert
+  placeholders for main-process APIs.
+- `tauri-api.ts` — dynamic access to the Tauri global and the `freelens:ipc`
+  event.
+- `path-shim.ts` — POSIX path functions plus the `win32` object some
+  dependencies destructure unconditionally.
+- `os-shim.ts` — `os-browserify` plus `userInfo`, `hostname`, and `cpus`.
+- `util-shim.ts` — Node `util` plus `isDeepStrictEqual` and explicit
+  `promisify`/`callbackify` re-exports.
+- `fs-shim.ts`, `fs-promises-shim.ts`, `child-process-shim.ts` — permissive
+  startup stubs: reads return empty values, writes are discarded, and process
+  execution fails loudly. Real filesystem and process operations move to Rust
+  commands; replace the stubs call site by call site.
+- `../freelens/vite.oxide.config.ts` — browser-target Vite config and node
+  polyfill aliases.
+
+Build from the repository root:
+
+```sh
+scripts/build-oxide-renderer.sh
+```
+
+The output is `vendor/freelens/oxide/dist`, which the Tauri shell serves when
+the OxideLens renderer configuration is selected.
+
+Run it with the overlay config:
+
+```sh
+TAURI_CONFIG="$(cat apps/desktop/src-tauri/tauri.oxide.conf.json)" \
+  cargo run -p oxidelens-desktop
+```
+
+With the Tauri CLI, the equivalent is
+`tauri dev --config apps/desktop/src-tauri/tauri.oxide.conf.json`.
+
+`TAURI_CONFIG` must be present while the Rust crate is built, not only while
+the binary runs, because Tauri embeds the resolved config at compile time.
+
+## Current limitations
+
+- Filesystem reads return `{}`/empty lists and writes are discarded. Stores
+  therefore start from defaults and do not persist.
+- Process execution, terminals, and extension installation need Rust commands.
+- `initial-cluster-state-sync` is empty, so the catalog has no clusters yet.
