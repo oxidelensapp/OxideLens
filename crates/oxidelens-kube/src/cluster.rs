@@ -151,6 +151,13 @@ impl ClusterApi for KubeClusterApi {
 
         Ok(Box::pin(stream))
     }
+
+    async fn pod_manifest(&self, namespace: &str, name: &str) -> Result<String, OxideError> {
+        let api: Api<Pod> = Api::namespaced(self.client.clone(), namespace);
+        let pod = api.get(name).await.map_err(map_api_error)?;
+
+        pod_to_yaml(&pod)
+    }
 }
 
 fn namespace_summary(namespace: Namespace) -> NamespaceSummary {
@@ -187,6 +194,25 @@ fn pod_summary(pod: Pod) -> Option<PodSummary> {
         restarts,
         node: pod.spec.and_then(|spec| spec.node_name),
     })
+}
+
+fn pod_to_yaml(pod: &Pod) -> Result<String, OxideError> {
+    let mut value = serde_json::to_value(pod)
+        .map_err(|error| OxideError::internal(format!("failed to encode pod: {error}")))?;
+
+    if let serde_json::Value::Object(object) = &mut value {
+        object.insert(
+            "apiVersion".to_string(),
+            serde_json::Value::String("v1".to_string()),
+        );
+        object.insert(
+            "kind".to_string(),
+            serde_json::Value::String("Pod".to_string()),
+        );
+    }
+
+    serde_saphyr::to_string(&value)
+        .map_err(|error| OxideError::internal(format!("failed to render pod YAML: {error}")))
 }
 
 fn load_merged(paths: &[PathBuf], current: &Path) -> Result<Kubeconfig, OxideError> {
@@ -387,6 +413,21 @@ users: []
         let pod: Pod = serde_json::from_value(serde_json::json!({ "metadata": {} })).unwrap();
 
         assert!(pod_summary(pod).is_none());
+    }
+
+    #[test]
+    fn renders_pod_manifest_with_type_metadata() {
+        let pod: Pod = serde_json::from_value(serde_json::json!({
+            "metadata": { "name": "api-0", "namespace": "team-dev" },
+            "spec": { "containers": [{ "name": "api", "image": "api:1" }] }
+        }))
+        .unwrap();
+
+        let yaml = pod_to_yaml(&pod).unwrap();
+
+        assert!(yaml.contains("apiVersion: v1"), "{yaml}");
+        assert!(yaml.contains("kind: Pod"), "{yaml}");
+        assert!(yaml.contains("name: api-0"), "{yaml}");
     }
 
     #[test]

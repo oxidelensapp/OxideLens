@@ -14,6 +14,8 @@ futures-util.workspace = true
 k8s-openapi.workspace = true
 kube.workspace = true
 oxidelens-core.workspace = true
+serde_json.workspace = true
+serde-saphyr.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]

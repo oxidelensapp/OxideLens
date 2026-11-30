@@ -50,4 +50,10 @@ pub trait ClusterApi: Send + Sync {
     /// The stream is lazy: lines are fetched as the caller polls it. Dropping
     /// the stream closes the upstream connection.
     async fn log_stream(&self, query: &LogQuery) -> Result<LogStream, OxideError>;
+
+    /// Returns the YAML manifest of a pod as stored by the API server.
+    ///
+    /// The document is read-only and includes `apiVersion`, `kind`, `metadata`,
+    /// `spec`, and `status`.
+    async fn pod_manifest(&self, namespace: &str, name: &str) -> Result<String, OxideError>;
 }

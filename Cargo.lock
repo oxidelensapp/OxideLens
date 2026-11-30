@@ -2532,6 +2532,7 @@ dependencies = [
  "k8s-openapi",
  "kube",
  "oxidelens-core",
+ "serde-saphyr",
  "serde_json",
  "tempfile",
  "tokio",
