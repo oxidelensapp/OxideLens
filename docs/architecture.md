@@ -50,6 +50,10 @@ Implements the core ports with `kube`/`kube-client`: kubeconfig discovery (`$KUB
 YAML rendering via `serde-saphyr`. All Kubernetes and TLS details stay here. Errors are mapped
 to core error types; no `kube` types leak outward.
 
+TLS uses rustls with the `ring` provider (kube's `ring` feature). rustls 0.23 refuses to pick a
+process-level `CryptoProvider` when no backend feature is enabled, so the provider choice is
+pinned in the workspace dependency table rather than left to feature unification.
+
 ### `oxidelens-app`
 
 Application services and use-cases. Holds the cluster registry keyed by `ClusterId`, validates
