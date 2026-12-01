@@ -23,7 +23,7 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 | --- | --- | --- |
 | Pods list, live logs, container selection | `core/features/pod-logs`, `kube-object` | x |
 | Pod details panel | `kube-object` | x |
-| Pod terminal (exec) | `pod-terminal`, `terminal` | — |
+| Pod terminal (exec/attach) | `pod-terminal`, `terminal` | x |
 | Port-forward | `core/renderer/port-forward` | — |
 | Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |
 | Jobs and CronJobs | `core/features/workloads` | — |
@@ -57,7 +57,7 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 | Metrics (Prometheus) dashboards | `metrics`, `core/features/metrics` | — |
 | Catalog (cluster templates/apps) | `catalog` | — |
 | Logs to file / debug containers | `population-of-logs-to-a-file`, `debug-containers` | — |
-| Shell sync and standalone terminal | `shell-sync`, `standalone-terminal` | — |
+| Shell sync and standalone terminal | `shell-sync`, `standalone-terminal` | ~ (shells work; sync/resume does not) |
 
 ## Platform
 
