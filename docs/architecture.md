@@ -170,10 +170,10 @@ indefinitely.
 - `cargo` workspace builds the Rust side; Vite builds the renderer.
 - Tauri bundles the app: `.app`/`.dmg` on macOS, `.msi` and AppImage/deb later.
 - Release builds use LTO and `codegen-units = 1` for size and startup time.
-- CI verifies formatting, lints, tests, and the renderer on every push to `main`
-  and every pull request (`.github/workflows/ci.yml`).
-- Releases are tag-driven: pushing a strict `vX.Y.Z` tag runs
-  `.github/workflows/release.yml`, validates the tag against the workspace and
-  renderer versions, builds arm64 macOS bundles, and publishes a GitHub Release.
-  See `docs/releasing.md`.
+- Verification runs locally before every commit: formatting, clippy, tests, and
+  the renderer build. CI pipelines are deferred until the project stabilises.
+- Releases are tag-driven: a strict `vX.Y.Z` tag is validated against the
+  workspace and renderer versions, then the arm64 macOS bundles are built
+  locally with the Tauri CLI and published to the Releases page. See
+  `docs/releasing.md`.
 - Signing/notarisation are release concerns and are not part of local development.
