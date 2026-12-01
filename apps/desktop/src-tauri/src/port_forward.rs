@@ -10,6 +10,7 @@
 use std::{
     collections::HashMap,
     io::{BufRead, BufReader},
+    net::TcpListener,
     process::{Child, Command, Stdio},
     sync::{
         Arc, Mutex,
@@ -19,8 +20,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use oxidelens_core::{ClusterId, OxideError};
+use oxidelens_core::{ApiRequest, ClusterId, OxideError};
 use serde::Deserialize;
+use serde_json::Value;
 use tauri::State;
 
 use crate::{
@@ -227,6 +229,14 @@ pub async fn freelens_port_forward_start(
         return Ok(forward.local_port);
     }
 
+    if request.forward_port != 0 {
+        ensure_local_port_free(request.forward_port, &address)?;
+    }
+
+    if request.kind == "service" {
+        ensure_service_reachable(&state, &request).await?;
+    }
+
     let candidate = state
         .clusters
         .list_clusters()
@@ -290,6 +300,110 @@ pub async fn freelens_port_forward_stop(
     }
 
     Ok(())
+}
+
+/// Fails when a requested local port is already bound.
+///
+/// `kubectl port-forward` reports a busy port only after it has resolved the
+/// target, which for a service without endpoints can take until the start
+/// timeout. Probing first turns it into an immediate, specific error.
+fn ensure_local_port_free(port: u16, address: &str) -> Result<(), IpcError> {
+    for host in probe_hosts(address) {
+        match TcpListener::bind((host.as_str(), port)) {
+            Ok(listener) => drop(listener),
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
+                return Err(IpcError::from(OxideError::unavailable(format!(
+                    "local port {port} is already in use on {host}"
+                ))));
+            }
+            Err(error) => {
+                tracing::debug!(%host, %error, port, "could not probe the local port");
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn probe_hosts(address: &str) -> Vec<String> {
+    address
+        .split(',')
+        .flat_map(|part| match part.trim() {
+            "localhost" => vec!["127.0.0.1".to_string(), "::1".to_string()],
+            "" => Vec::new(),
+            host => vec![host.to_string()],
+        })
+        .collect()
+}
+
+/// Fails fast when a service has no ready endpoints.
+///
+/// `kubectl port-forward` waits for a pod behind the service, and only the
+/// start timeout ends the wait. The Endpoints object answers the same question
+/// without starting a process. A service whose endpoints cannot be read (for
+/// example without RBAC) is left to kubectl.
+async fn ensure_service_reachable(
+    state: &AppState,
+    request: &PortForwardRequest,
+) -> Result<(), IpcError> {
+    let path = format!(
+        "/api/v1/namespaces/{}/endpoints/{}",
+        request.namespace, request.name
+    );
+    let api_request = ApiRequest {
+        method: "GET".to_string(),
+        path,
+        content_type: None,
+        body: None,
+    };
+    let response = match state
+        .clusters
+        .api_request(&ClusterId::new(request.cluster_id.clone()), &api_request)
+        .await
+    {
+        Ok(response) => response,
+        Err(error) => {
+            tracing::debug!(%error, "could not check the service endpoints");
+
+            return Ok(());
+        }
+    };
+
+    if response.status == 404 {
+        return Err(IpcError::from(OxideError::NotFound(format!(
+            "service \"{}\" was not found",
+            request.name
+        ))));
+    }
+
+    if response.status != 200 {
+        return Ok(());
+    }
+
+    let endpoints: Value = serde_json::from_slice(&response.body).unwrap_or(Value::Null);
+
+    if !endpoints_have_addresses(&endpoints) {
+        return Err(IpcError::from(OxideError::unavailable(format!(
+            "service \"{}\" has no ready endpoints",
+            request.name
+        ))));
+    }
+
+    Ok(())
+}
+
+fn endpoints_have_addresses(endpoints: &Value) -> bool {
+    endpoints
+        .get("subsets")
+        .and_then(Value::as_array)
+        .is_some_and(|subsets| {
+            subsets.iter().any(|subset| {
+                subset
+                    .get("addresses")
+                    .and_then(Value::as_array)
+                    .is_some_and(|addresses| !addresses.is_empty())
+            })
+        })
 }
 
 fn normalized_address(address: Option<&str>) -> Result<String, IpcError> {
@@ -488,6 +602,39 @@ mod tests {
         );
         assert_eq!(forwarding_port("Handling connection for 61477"), None);
         assert_eq!(forwarding_port("error: unable to forward port"), None);
+    }
+
+    #[test]
+    fn probes_loopback_for_localhost() {
+        assert_eq!(probe_hosts("localhost"), vec!["127.0.0.1", "::1"]);
+        assert_eq!(probe_hosts("127.0.0.1, ::1"), vec!["127.0.0.1", "::1"]);
+        assert!(probe_hosts("").is_empty());
+    }
+
+    #[test]
+    fn rejects_a_local_port_that_is_already_bound() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
+        let port = listener.local_addr().expect("the bound address").port();
+
+        assert!(ensure_local_port_free(port, "127.0.0.1").is_err());
+
+        drop(listener);
+
+        assert!(ensure_local_port_free(port, "127.0.0.1").is_ok());
+    }
+
+    #[test]
+    fn detects_services_without_ready_endpoints() {
+        assert!(!endpoints_have_addresses(&serde_json::json!({})));
+        assert!(!endpoints_have_addresses(&serde_json::json!({
+            "subsets": [{ "notReadyAddresses": [{ "ip": "10.0.0.1" }] }]
+        })));
+        assert!(!endpoints_have_addresses(&serde_json::json!({
+            "subsets": [{ "addresses": [] }]
+        })));
+        assert!(endpoints_have_addresses(&serde_json::json!({
+            "subsets": [{ "addresses": [{ "ip": "10.0.0.1" }] }]
+        })));
     }
 
     #[test]

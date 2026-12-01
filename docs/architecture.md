@@ -135,7 +135,9 @@ Rust starts `kubectl port-forward`, parses the local port from its output, and r
 renderer; the registry stops the process when the forward is deleted, the cluster disconnects, or
 the application exits, so no listener outlives the window. The renderer cannot choose a kubeconfig
 or inject arguments: the context and path come from the connected candidate, and names and the
-address are validated first.
+address are validated first. A requested local port is bound as a probe before kubectl starts, and
+a service is checked for ready endpoints, so a busy port or a selector with no pods fails
+immediately instead of waiting for the start timeout.
 
 ## 3. State and concurrency
 
