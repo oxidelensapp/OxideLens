@@ -55,6 +55,12 @@ async function kubeFetch(
     return portForwardResponse(forward);
   }
 
+  const helm = describeHelmRoute(input, method);
+
+  if (helm) {
+    return helmResponse(helm);
+  }
+
   const request = describeRequest(input, init);
 
   if (request === undefined) {
@@ -241,6 +247,109 @@ async function portForwardResponse(request: PortForwardRequest): Promise<Respons
   } catch (error) {
     return mainApiResponse(400, { message: messageOf(error) });
   }
+}
+
+interface HelmRoute {
+  clusterId: string | undefined;
+  kind: "history" | "values";
+  namespace: string;
+  name: string;
+  all: boolean;
+}
+
+/**
+ * Recognizes the main-process Helm routes the renderer requests through its
+ * `apiBase` client: `/api/v2/releases/<namespace>/<name>/history` and
+ * `/values`. The rest of the Helm API, such as install and rollback, is not
+ * implemented yet and falls through to the webview, which answers 404.
+ */
+function describeHelmRoute(input: RequestInfo | URL, method: string): HelmRoute | undefined {
+  if (method !== "GET") {
+    return undefined;
+  }
+
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+  let parsed: URL;
+
+  try {
+    parsed = new URL(url, location.href);
+  } catch {
+    return undefined;
+  }
+
+  const match = /^\/api\/v2\/releases\/([^/]+)\/([^/]+)\/(history|values)$/.exec(parsed.pathname);
+
+  if (!match) {
+    return undefined;
+  }
+
+  const [, namespace = "", name = "", kind = ""] = match.map((part) => decodeURIComponent(part));
+  const all = parsed.searchParams.get("all");
+
+  return {
+    clusterId: getClusterIdFromHost(location.host),
+    kind: kind === "values" ? "values" : "history",
+    namespace,
+    name,
+    all: all === "true" || all === "1",
+  };
+}
+
+async function helmResponse(route: HelmRoute): Promise<Response> {
+  const { clusterId, kind, namespace, name, all } = route;
+
+  if (!clusterId) {
+    return mainApiResponse(400, {
+      message: "Helm releases need a cluster frame.",
+    });
+  }
+
+  try {
+    if (kind === "values") {
+      const values = await invokeCommand<string>("freelens_helm_release_values", {
+        clusterId,
+        namespace,
+        name,
+        all,
+      });
+
+      return new Response(values, {
+        status: 200,
+        headers: { "content-type": "text/plain" },
+      });
+    }
+
+    const history = await invokeCommand<unknown>("freelens_helm_release_history", {
+      clusterId,
+      namespace,
+      name,
+    });
+
+    return mainApiResponse(200, history);
+  } catch (error) {
+    return mainApiResponse(statusOf(error), { message: messageOf(error) });
+  }
+}
+
+/** Maps the command's error category onto the status the renderer expects. */
+function statusOf(error: unknown): number {
+  if (error && typeof error === "object" && "kind" in error) {
+    switch ((error as { kind: unknown }).kind) {
+      case "notFound":
+        return 404;
+      case "unauthorized":
+        return 403;
+      case "invalidInput":
+        return 400;
+    }
+  }
+
+  return 500;
 }
 
 function messageOf(error: unknown): string {

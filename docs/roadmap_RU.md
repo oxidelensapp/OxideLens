@@ -67,7 +67,8 @@ pod'ы, открывает логи и read-only манифест — без Ele
 - [x] Локальные терминалы и терминалы pod'ов по PTY-протоколу (`exec`/`attach`)
 - [ ] Node shell и терминалы debug-контейнеров
 - [x] Port-forward с управлением жизненным циклом (pod'ы и сервисы, `kubectl`)
-- [ ] Helm-релизы и чарты (репозитории, install/upgrade/rollback)
+- [x] Helm-релизы: список, детали, значения, история (читаются из объектов релизов в кластере)
+- [ ] Helm-чарты и репозитории; install, upgrade, rollback, delete
 - [ ] Метрики (Prometheus), дашборды кластера и workload'ов
 - [ ] Каталог шаблонов/приложений
 - [ ] Multi-cluster workspace и переключение кластеров

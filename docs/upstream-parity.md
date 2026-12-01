@@ -53,7 +53,7 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 
 | Feature | Upstream area | Status |
 | --- | --- | --- |
-| Helm releases and charts | `core/features/helm-releases`, `helm-charts` | — |
+| Helm releases and charts | `core/features/helm-releases`, `helm-charts` | ~ (releases: list, details, values, history; charts and write actions pending) |
 | Metrics (Prometheus) dashboards | `metrics`, `core/features/metrics` | — |
 | Catalog (cluster templates/apps) | `catalog` | — |
 | Logs to file / debug containers | `population-of-logs-to-a-file`, `debug-containers` | — |

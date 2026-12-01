@@ -77,6 +77,9 @@ pub async fn freelens_ipc_invoke(
         "enabled-extensions-persistent-storage-version" => json!("0.1.0"),
         "sync-box-initial-value-channel" => Value::Array(Vec::new()),
         "initial-system-theme-type" => json!("dark"),
+        // Helm releases, read from the objects helm stores them in.
+        "list-helm-releases" => helm_list_releases(&state, args.first()).await,
+        "get-helm-release" => helm_get_release(&state, args.first()).await,
         "window:window-action" => {
             apply_window_action(&window, args.first().and_then(Value::as_str));
             Value::Null
@@ -111,6 +114,64 @@ pub async fn freelens_ipc_send(
     }
 
     Ok(())
+}
+
+/// Answers the renderer's release list request.
+///
+/// The renderer treats anything but a successful envelope as a failed list, so
+/// a missing cluster or an unreadable store keeps its message in `error`.
+async fn helm_list_releases(state: &AppState, request: Option<&Value>) -> Value {
+    let Some(request) = request else {
+        return helm_failure("the release list request was empty".to_string());
+    };
+    let Some(cluster_id) = request.get("clusterId").and_then(Value::as_str) else {
+        return helm_failure("the release list request named no cluster".to_string());
+    };
+    let namespace = request
+        .get("namespace")
+        .and_then(Value::as_str)
+        .filter(|namespace| !namespace.is_empty());
+
+    match state
+        .helm
+        .list_releases(&ClusterId::new(cluster_id.to_string()), namespace)
+        .await
+    {
+        Ok(releases) => json!({ "callWasSuccessful": true, "response": releases }),
+        Err(error) => helm_failure(format!("Failed to list helm releases: {}", error.message())),
+    }
+}
+
+/// Answers the renderer's release details request.
+async fn helm_get_release(state: &AppState, request: Option<&Value>) -> Value {
+    let Some(request) = request else {
+        return helm_failure("the release request was empty".to_string());
+    };
+    let cluster_id = request.get("clusterId").and_then(Value::as_str);
+    let namespace = request.get("namespace").and_then(Value::as_str);
+    let name = request.get("releaseName").and_then(Value::as_str);
+
+    let (Some(cluster_id), Some(namespace), Some(name)) = (cluster_id, namespace, name) else {
+        return helm_failure(
+            "the release request is missing the cluster, namespace, or name".to_string(),
+        );
+    };
+
+    match state
+        .helm
+        .get_release(&ClusterId::new(cluster_id.to_string()), namespace, name)
+        .await
+    {
+        Ok(release) => json!({ "callWasSuccessful": true, "response": release }),
+        Err(error) => helm_failure(format!(
+            "Failed to get helm release data: {}",
+            error.message()
+        )),
+    }
+}
+
+fn helm_failure(message: String) -> Value {
+    json!({ "callWasSuccessful": false, "error": message })
 }
 
 /// Opens an external URL in the system browser.

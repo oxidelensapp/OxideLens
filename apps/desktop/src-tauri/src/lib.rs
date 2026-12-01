@@ -8,6 +8,7 @@
 
 mod commands;
 mod error;
+mod helm;
 mod kube_proxy;
 mod kubectl;
 mod port_forward;
@@ -62,6 +63,8 @@ pub fn run() {
             terminal::freelens_shell_write,
             terminal::freelens_shell_resize,
             terminal::freelens_shell_close,
+            helm::freelens_helm_release_history,
+            helm::freelens_helm_release_values,
             port_forward::freelens_port_forward_start,
             port_forward::freelens_port_forward_get,
             port_forward::freelens_port_forward_stop
