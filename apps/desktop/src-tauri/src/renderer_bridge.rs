@@ -275,8 +275,11 @@ async fn deactivate_cluster(app: &AppHandle, state: &AppState, arg: Option<&Valu
     let id = ClusterId::new(cluster_id);
 
     // Stop the watches first: a disconnected cluster cannot serve them, and
-    // the renderer may have already discarded the frame that owned them.
+    // the renderer may have already discarded the frame that owned them. A
+    // terminal is a process on this machine that outlives its frame, so it
+    // ends with the cluster it belongs to.
     state.cancel_watches_for(&id).await;
+    state.terminals.close_for_cluster(&id);
     clusters.disconnect(&id).await;
     tracing::info!(cluster = %id, "disconnected cluster from the Freelens catalog");
 

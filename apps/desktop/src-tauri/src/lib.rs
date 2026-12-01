@@ -11,6 +11,7 @@ mod error;
 mod kube_proxy;
 mod renderer_bridge;
 mod state;
+mod terminal;
 
 use std::sync::Arc;
 
@@ -54,7 +55,11 @@ pub fn run() {
             renderer_bridge::freelens_show_item_in_folder,
             kube_proxy::freelens_kube_request,
             kube_proxy::freelens_kube_watch,
-            kube_proxy::freelens_kube_watch_cancel
+            kube_proxy::freelens_kube_watch_cancel,
+            terminal::freelens_shell_open,
+            terminal::freelens_shell_write,
+            terminal::freelens_shell_resize,
+            terminal::freelens_shell_close
         ])
         .run(context);
 

@@ -66,8 +66,23 @@ function removeListener(channel: string, listener: IpcListener) {
   listeners.get(channel)?.delete(listener);
 }
 
+/**
+ * Channels that mint a one-time token for a terminal socket.
+ *
+ * The token authorizes a WebSocket against the main process' local proxy. In
+ * OxideLens the socket never reaches a local proxy: `terminal-socket.ts`
+ * recognizes it in the renderer and starts the PTY through Rust, so the token
+ * has no consumer. It is answered locally instead of round-tripping through
+ * IPC, which would turn the byte array into plain JSON.
+ */
+const SHELL_TOKEN_CHANNELS = new Set(["cluster:shell-api", "app:standalone-shell-api"]);
+
 export const ipcRenderer = {
   invoke(channel: string, ...args: unknown[]) {
+    if (SHELL_TOKEN_CHANNELS.has(channel)) {
+      return Promise.resolve(new Uint8Array(32));
+    }
+
     return invokeCommand("freelens_ipc_invoke", { channel, args });
   },
   send(channel: string, ...args: unknown[]) {
