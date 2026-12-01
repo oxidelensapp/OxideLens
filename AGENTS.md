@@ -74,10 +74,10 @@ desktop -> oxidelens-app -> oxidelens-core
 ## 4. Rust conventions
 
 - Edition 2024, stable toolchain pinned in `rust-toolchain.toml`. Never bump the channel
-  without updating CI/docs.
+  without updating the docs and the pinned version used by local builds.
 - `#![forbid(unsafe_code)]` in every crate unless a documented exception is required.
 - Formatting: `cargo fmt` with the repo `rustfmt.toml`; formatting is not a style debate.
-- Lints: workspace lint table (see root `Cargo.toml`); CI-equivalent command is
+- Lints: workspace lint table (see root `Cargo.toml`); the lint command is
   `cargo clippy --workspace --all-targets -- -D warnings`.
 - Libraries return typed errors with `thiserror`. `anyhow` is allowed only in the binary crate
   and in tests. Never `unwrap`/`expect` on fallible I/O in production paths; use `?`.
@@ -178,7 +178,8 @@ speaking a versioned protocol to the Rust core. Until then:
 - Cold start to interactive: < 1.5 s on Apple silicon.
 - No busy polling; event-driven watches only.
 
-These are targets, not yet enforced. When benchmarks exist, add them to CI docs.
+These are targets, not yet enforced. When benchmarks exist, record the measured numbers in
+`docs/roadmap.md` next to the milestone that introduced them.
 
 ## 12. Definition of done
 

@@ -23,8 +23,9 @@ parity matrix is updated.
 - [x] Pod details panel: containers, conditions, events, owner, labels
 - [x] Opt-in live smoke test: namespaces, pods, log stream, manifest
 - [x] Interim UI shell: sidebar with contexts, cluster frame, resource table
-- [x] CI verification workflow (fmt, clippy, tests, renderer build)
-- [x] Tag-driven GitHub Releases for strict SemVer tags (`vX.Y.Z`)
+- [x] Local check suite (fmt, clippy, tests, renderer build) before every commit
+- [x] Local release builds for strict SemVer tags (`vX.Y.Z`)
+- [ ] CI pipelines and automated GitHub Releases (deferred; everything builds locally for now)
 - [ ] Unit/integration tests with fixtures; `fmt`, `clippy -D warnings`, `cargo test` green
 
 Exit criteria: launch the app against a real cluster, browse namespaces/pods, open logs and a

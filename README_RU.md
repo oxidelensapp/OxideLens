@@ -1,8 +1,5 @@
 # OxideLens
 
-[![CI](https://github.com/tox1koman/OxideLens/actions/workflows/ci.yml/badge.svg)](https://github.com/tox1koman/OxideLens/actions/workflows/ci.yml)
-[![Release](https://github.com/tox1koman/OxideLens/actions/workflows/release.yml/badge.svg)](https://github.com/tox1koman/OxideLens/actions/workflows/release.yml)
-
 OxideLens — переписывание [Freelens](https://github.com/freelensapp/freelens) (Kubernetes IDE,
 поддерживаемый форк OpenLens) на Rust. Цель — полный функциональный паритет с тем же
 интерфейсом, но с Rust-ядром и оболочкой Tauri вместо Electron и Node.js.
