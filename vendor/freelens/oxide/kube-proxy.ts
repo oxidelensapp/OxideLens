@@ -11,7 +11,7 @@
 // including asset loads and the temporary filesystem endpoints.
 
 import { getClusterIdFromHost } from "./cluster-frame-url";
-import { invokeCommand } from "./tauri-api";
+import { invokeCommand, tauriGlobal } from "./tauri-api";
 
 /** Prefix the renderer's Kubernetes client puts in front of API paths. */
 const API_PREFIX = "/api-kube/";
@@ -299,10 +299,7 @@ async function watchResponse(
 }
 
 function channelConstructor(): ChannelConstructor | undefined {
-  const tauri = (globalThis as { __TAURI__?: { core?: { Channel?: ChannelConstructor } } })
-    .__TAURI__;
-
-  return tauri?.core?.Channel;
+  return tauriGlobal()?.core?.Channel;
 }
 
 function decodeBase64(value: string): Uint8Array {

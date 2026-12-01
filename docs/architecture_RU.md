@@ -92,6 +92,14 @@ frames остаются на том же origin (id кластера перед�
 protocol Tauri не разрешает поддомены; шим `conf` на `localStorage` позволяет кадру собрать
 хранилище до старта графа зависимостей.
 
+Cluster frames — это same-origin iframe, а Tauri внедряет свой JavaScript API только в главный
+фрейм. Поэтому шим `tauri-api` ищет `window.__TAURI__` во фрейме и при отсутствии берёт его из
+`window.top` (для same-origin кадра); вызовы команд, подписки на события и канал kube-proxy
+идут через API корневого фрейма. Этот же шим закрывает пробелы WebKit, которые скрывал Chromium
+Electron: компонент render-delay рендерера вызывает `requestIdleCallback`, которого в WebKit
+нет, и без него каталог падает. Кроме того, шелл дублирует записи лога рендерера в `tracing`,
+поэтому упавший при загрузке фрейм виден в логе шелла, а не только в файле лога рендерера.
+
 Трафик Kubernetes API из cluster frame проксируется через Rust. Шим рендерера заменяет
 `globalThis.fetch` и превращает запросы под `/api-kube/` в одну из трёх команд:
 `freelens_kube_request` для полных ответов, `freelens_kube_watch` для потоков и

@@ -103,6 +103,7 @@ pub async fn freelens_ipc_send(
     match channel.as_str() {
         "catalog:init" => push_catalog(&app, &state.clusters).await?,
         "extension-loader:bundled-extensions-loaded" => {}
+        "ipc-file-logger-channel" => forward_renderer_log(args.first()),
         _ if channel.starts_with(STORE_SYNC_MAIN_PREFIX) => {
             persist_store_sync(&channel, args.first()).await;
         }
@@ -499,6 +500,36 @@ async fn read_json_file(path: PathBuf) -> Option<Value> {
     .await
     .ok()
     .flatten()
+}
+
+/// Mirrors the renderer's own log entries into `tracing`.
+///
+/// The vendored renderer writes every `info`-and-above entry to a file through
+/// the main process. Its messages are the only window into renderer failures
+/// (for example a cluster frame that never finishes booting), so they are
+/// forwarded with their original level instead of being dropped.
+fn forward_renderer_log(payload: Option<&Value>) {
+    let Some(payload) = payload else {
+        return;
+    };
+    let entry = payload.get("entry").unwrap_or(payload);
+    let file = payload
+        .get("fileId")
+        .and_then(Value::as_str)
+        .unwrap_or("renderer");
+    let level = entry.get("level").and_then(Value::as_str).unwrap_or("info");
+    let message = entry
+        .get("message")
+        .and_then(Value::as_str)
+        .filter(|message| !message.is_empty())
+        .or_else(|| entry.get("internalMessage").and_then(Value::as_str))
+        .unwrap_or_default();
+
+    match level {
+        "error" => tracing::error!(target: "renderer", file, "{message}"),
+        "warn" | "warning" => tracing::warn!(target: "renderer", file, "{message}"),
+        _ => tracing::info!(target: "renderer", file, "{message}"),
+    }
 }
 
 fn emit_to_renderer(app: &AppHandle, channel: &str, args: Vec<Value>) -> Result<(), IpcError> {

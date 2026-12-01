@@ -90,6 +90,15 @@ on the same origin (the cluster id travels in the query string) because Tauri's 
 does not resolve subdomains; a `conf` shim backed by `localStorage` lets a frame build its store
 before its dependency graph starts.
 
+Cluster frames are same-origin iframes, and Tauri injects its JavaScript API into the main
+frame only. The `tauri-api` shim therefore resolves `window.__TAURI__` in the frame itself and
+falls back to `window.top` for a same-origin frame; command calls, event subscriptions, and the
+kube-proxy channel all use the root frame's API. The same shim fills WebKit gaps that Electron's
+Chromium hid: the renderer's render-delay component calls `requestIdleCallback`, which WebKit
+does not provide, and the catalog crashes without it. The shell also mirrors renderer log
+entries into `tracing`, so a frame that fails to boot is visible in the shell's log instead of
+only in the renderer's log file.
+
 Kubernetes API traffic from a cluster frame is proxied by Rust. The renderer shim replaces
 `globalThis.fetch` and turns any request under `/api-kube/` into one of three commands:
 `freelens_kube_request` for complete responses, `freelens_kube_watch` for streams, and

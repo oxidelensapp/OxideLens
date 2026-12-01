@@ -4,11 +4,14 @@ The upstream Freelens renderer is written for an Electron renderer with Node
 integration. This directory supplies the browser-side substitutions:
 
 - `index.html`, `index.ts` — Tauri entry point; imports the upstream renderer.
-- `polyfills.ts` — `process`, `Buffer`, `global`, and `setImmediate` globals.
+- `polyfills.ts` — `process`, `Buffer`, `global`, `setImmediate`, and
+  `requestIdleCallback` globals; WebKit lacks the idle callback the renderer's
+  render-delay component calls, and the catalog crashes without it.
 - `electron-shim.ts` — `ipcRenderer`, `shell`, `webFrame`, and inert
   placeholders for main-process APIs.
 - `tauri-api.ts` — dynamic access to the Tauri global and the `freelens:ipc`
-  event.
+  event. Tauri injects its API into the main frame only, so a same-origin
+  cluster frame borrows `window.top.__TAURI__` for commands and events.
 - `path-shim.ts` — POSIX path functions plus the `win32` object some
   dependencies destructure unconditionally.
 - `os-shim.ts` — `os-browserify` plus `userInfo`, `hostname`, and `cpus`.
