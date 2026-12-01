@@ -20,6 +20,9 @@ interface TauriGlobal {
       handler: (event: { payload: unknown }) => void,
     ) => Promise<() => void>;
   };
+  window?: {
+    getCurrentWindow?: () => { startDragging?: () => Promise<void> };
+  };
 }
 
 type GlobalWithTauri = { __TAURI__?: TauriGlobal };
