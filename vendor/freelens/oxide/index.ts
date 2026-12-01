@@ -3,8 +3,10 @@ import "./polyfills";
 // goes through Rust instead of the network.
 import { installKubeProxy } from "./kube-proxy";
 import { installWindowDrag } from "./drag-region";
+import { installTerminalSockets } from "./terminal-socket";
 
 installKubeProxy();
+installTerminalSockets();
 installWindowDrag();
 
 // The upstream renderer entry. All Electron and Node access flows through the

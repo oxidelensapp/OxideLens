@@ -61,7 +61,8 @@ from the transport adapter.
 
 ## Phase 4 — Cluster workflows
 
-- [ ] Exec/terminal (PTY) in pods and nodes
+- [x] Local and pod terminals over the PTY protocol (`exec`/`attach`)
+- [ ] Node shells and debug-container terminals
 - [ ] Port-forward with lifecycle management
 - [ ] Helm releases and charts (repositories, install/upgrade/rollback)
 - [ ] Metrics (Prometheus integration), cluster and workload dashboards

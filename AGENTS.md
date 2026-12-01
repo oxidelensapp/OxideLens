@@ -38,8 +38,10 @@ pod manifest view, and the pod details panel are implemented. Phase 2 has starte
 renderer is vendored at `v2.1.0`, builds for the webview, and boots its root frame through the
 Tauri IPC bridge. Kubeconfig contexts populate the catalog, connect/disconnect is driven by Rust,
 cluster frames render same-origin, and their Kubernetes API traffic (requests and watches) is
-proxied through Rust, which also discovers resources and reviews permissions for them. Covering
-the remaining main-process channels and the parity checks are the next milestones.
+proxied through Rust, which also discovers resources and reviews permissions for them. Terminal
+tabs run through a Rust PTY bridge: local and cluster shells plus pod `exec`/`attach`; node
+shells and debug containers are pending. Covering the remaining main-process channels and the
+parity checks are the next milestones.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.

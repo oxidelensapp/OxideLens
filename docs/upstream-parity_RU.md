@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | Список pod'ов, live-логи, выбор контейнера | `core/features/pod-logs`, `kube-object` | x |
 | Панель деталей pod'а | `kube-object` | x |
-| Терминал pod'а (exec) | `pod-terminal`, `terminal` | — |
+| Терминал pod'а (exec/attach) | `pod-terminal`, `terminal` | x |
 | Port-forward | `core/renderer/port-forward` | — |
 | Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |
 | Jobs и CronJobs | `core/features/workloads` | — |
@@ -59,7 +59,7 @@
 | Метрики (Prometheus) и дашборды | `metrics`, `core/features/metrics` | — |
 | Каталог (шаблоны/приложения) | `catalog` | — |
 | Логи в файл / debug-контейнеры | `population-of-logs-to-a-file`, `debug-containers` | — |
-| Shell sync и standalone terminal | `shell-sync`, `standalone-terminal` | — |
+| Shell sync и standalone terminal | `shell-sync`, `standalone-terminal` | ~ (шеллы работают; sync/resume — нет) |
 
 ## Платформа
 

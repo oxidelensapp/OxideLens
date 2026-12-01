@@ -31,6 +31,12 @@ integration. This directory supplies the browser-side substitutions:
   declares `-webkit-app-region: drag`, which only Chromium implements; the shim
   starts the native Tauri drag on mousedown and leaves controls and upstream's
   `no-drag` elements clickable.
+- `terminal-socket.ts` — recognizes the renderer's terminal WebSocket
+  (`/api?...shellToken`) and presents it as a Rust PTY session instead, with
+  the same `WebSocket` surface. Local and cluster shells run the user's shell;
+  pod terminals run `kubectl exec`/`attach`. Every other URL uses the browser's
+  WebSocket. The shell-token channels are answered in `electron-shim.ts`, since
+  the token has no local proxy to protect.
 - `querystring-shim.ts` — `node:querystring`, which the shared JSON API client
   uses to frame list parameters; without it Vite leaves an empty module and
   every list request throws.
@@ -70,4 +76,7 @@ the binary runs, because Tauri embeds the resolved config at compile time.
 - Kubernetes requests and watches from cluster frames go through Rust, which
   discovers resources and reviews permissions on connect. Resource views work
   for the kinds that discovery and the permission reviews report.
-- Process execution, terminals, and extension installation need Rust commands.
+- Terminals run local shells and pod `exec`/`attach`. Node shells, debug
+  containers, and terminal resumption across a reload are not implemented.
+- General process execution and extension installation still need Rust
+  commands.

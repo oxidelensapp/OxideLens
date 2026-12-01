@@ -121,6 +121,14 @@ API discovery for the served kinds, `SelfSubjectRulesReview` per reachable names
 listable ones, and `SelfSubjectAccessReview` for the admin and global-watch flags — caches it on
 the connection, and re-runs it when the renderer reports a change in custom resource definitions.
 
+Terminals do not travel over the Kubernetes proxy. The renderer opens a WebSocket to `/api`
+and speaks Freelens' `TerminalMessage` protocol over it; `terminal-socket.ts` recognizes that URL
+and replaces it with a Rust PTY session (`freelens_shell_open`, `_write`, `_resize`, `_close`)
+while keeping the `WebSocket` surface the renderer expects. Local and cluster shells run the
+user's shell; pod terminals run `kubectl exec` or `attach` with the cluster's context and
+kubeconfig, so credentials stay in Rust and Kubernetes names are validated before they become
+arguments. Node shells and debug-container terminals are not implemented yet.
+
 ## 3. State and concurrency
 
 - Tokio multi-threaded runtime (Tauri default).
@@ -146,6 +154,8 @@ the connection, and re-runs it when the renderer reports a change in custom reso
 - The Tauri capability set is minimal: only the commands the renderer needs.
 - CSP is restrictive; no remote content is loaded into the main window.
 - Secrets are not logged. Debug logging of request headers/bodies is disabled by default.
+- Terminal sessions validate Kubernetes names and build the `kubectl` argv directly; the
+  renderer cannot inject shell words or pick a kubeconfig path.
 - Token refresh, exec credential plugins, and proxy support are implemented in Rust; plugin
   execution runs as an explicit, auditable subprocess.
 

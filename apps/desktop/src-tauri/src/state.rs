@@ -5,6 +5,8 @@ use oxidelens_core::ClusterId;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
+use crate::terminal::TerminalRegistry;
+
 /// A long-lived API request started on behalf of a renderer frame.
 pub struct WatchSubscription {
     /// Cluster the request targets, so disconnecting the cluster stops it.
@@ -23,6 +25,8 @@ pub struct AppState {
     pub clusters: Arc<ClusterService>,
     /// Watches started by the renderer, keyed by the id it chose.
     pub kube_watches: Arc<Mutex<HashMap<String, WatchSubscription>>>,
+    /// Terminal sessions started by the renderer.
+    pub terminals: Arc<TerminalRegistry>,
 }
 
 impl AppState {
@@ -31,6 +35,7 @@ impl AppState {
         Self {
             clusters,
             kube_watches: Arc::new(Mutex::new(HashMap::new())),
+            terminals: Arc::new(TerminalRegistry::default()),
         }
     }
 
