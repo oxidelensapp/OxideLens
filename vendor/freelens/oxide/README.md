@@ -27,6 +27,10 @@ integration. This directory supplies the browser-side substitutions:
 - `kube-proxy.ts` — replaces `globalThis.fetch` and routes `/api-kube/` traffic
   to the shell's `freelens_kube_*` commands, completing responses directly and
   turning watches into a `ReadableStream` fed by a Tauri channel.
+- `drag-region.ts` — turns the top bar into a window drag handle. The renderer
+  declares `-webkit-app-region: drag`, which only Chromium implements; the shim
+  starts the native Tauri drag on mousedown and leaves controls and upstream's
+  `no-drag` elements clickable.
 - `querystring-shim.ts` — `node:querystring`, which the shared JSON API client
   uses to frame list parameters; without it Vite leaves an empty module and
   every list request throws.

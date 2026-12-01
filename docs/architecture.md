@@ -97,7 +97,9 @@ kube-proxy channel all use the root frame's API. The same shim fills WebKit gaps
 Chromium hid: the renderer's render-delay component calls `requestIdleCallback`, which WebKit
 does not provide, and the catalog crashes without it. The shell also mirrors renderer log
 entries into `tracing`, so a frame that fails to boot is visible in the shell's log instead of
-only in the renderer's log file.
+only in the renderer's log file. The top bar declares `-webkit-app-region: drag`, an Electron
+feature WebKit ignores, so a shim starts the native Tauri window drag on mousedown over the bar
+and leaves links, buttons, form fields, and upstream's `no-drag` elements alone.
 
 Kubernetes API traffic from a cluster frame is proxied by Rust. The renderer shim replaces
 `globalThis.fetch` and turns any request under `/api-kube/` into one of three commands:
