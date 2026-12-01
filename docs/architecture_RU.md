@@ -76,6 +76,13 @@ upstream `v2.1.0` (`c4700f9`). Он собирается под webview конф
 `freelens:ipc` с исходным каналом и аргументами. Upstream-файлы не трогаем там, где разницу
 можно вынести в шим. Filesystem и process API падают явно, пока не станут Rust-командами.
 
+Брендинг тоже не правит upstream-исходники. `oxide/fonts.scss` объявляет шрифты Inter и
+JetBrains Mono из `oxide/fonts/` и указывает на них `--font-main` и `--font-monospace`;
+декларации стоят под `html:root`, потому что upstream объявляет те же переменные в `app.scss`,
+который загружается позже, и более специфичный селектор побеждает без `!important`. У терминала
+свой параметр (`--font-terminal` из user store), как и у редактора, поэтому их шрифт не
+навязывается.
+
 Сборка рендерера: `scripts/build-oxide-renderer.sh` (Node 24, зафиксированный pnpm). Базовая
 конфигурация Tauri оставляет промежуточный шелл; `apps/desktop/src-tauri/tauri.oxide.conf.json`
 выбирает вендоренный рендерер, включает `withGlobalTauri` и указывает `frontendDist` на

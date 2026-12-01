@@ -4,6 +4,9 @@ The upstream Freelens renderer is written for an Electron renderer with Node
 integration. This directory supplies the browser-side substitutions:
 
 - `index.html`, `index.ts` — Tauri entry point; imports the upstream renderer.
+- `fonts.scss`, `fonts/` — Inter (interface) and JetBrains Mono (code, logs) as WOFF2, with their
+  OFL licences; overrides `--font-main` and `--font-monospace` under `html:root` so the override
+  beats upstream's later `:root` block. The terminal and editor fonts stay user preferences.
 - `polyfills.ts` — `process`, `Buffer`, `global`, `setImmediate`, and
   `requestIdleCallback` globals; WebKit lacks the idle callback the renderer's
   render-delay component calls, and the catalog crashes without it.

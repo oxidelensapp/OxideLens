@@ -1,0 +1,56 @@
+/**
+ * OxideLens brand fonts.
+ *
+ * The upstream renderer ships Roboto as the UI font and leaves the monospace
+ * stack to the operating system. OxideLens uses Inter for the interface and
+ * JetBrains Mono for code, logs and identifiers, so both are bundled here and
+ * the theme variables point at them.
+ *
+ * `html:root` rather than `:root`: upstream declares the same variables in
+ * `app.scss`, which the renderer imports after this file, and a declaration
+ * of equal specificity that comes later would win. A slightly more specific
+ * selector keeps the override independent of import order without
+ * `!important`.
+ *
+ * Both families are SIL Open Font License 1.1; see LICENSE-Inter.txt and
+ * LICENSE-JetBrainsMono.txt in ./fonts.
+ */
+
+@font-face {
+  font-family: "Inter";
+  src: url("./fonts/InterVariable.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("./fonts/InterVariable-Italic.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./fonts/JetBrainsMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./fonts/JetBrainsMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+html:root {
+  --font-main: "Inter", "Roboto", "Helvetica", "Arial", sans-serif;
+  // Logs, code blocks and other fixed-width text. The terminal has its own
+  // preference (`--font-terminal`), managed through the user store.
+  --font-monospace: "JetBrains Mono", "Roboto Mono", "SF Mono", Menlo, Consolas, monospace;
+}

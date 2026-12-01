@@ -121,6 +121,9 @@ desktop -> oxidelens-app -> oxidelens-core
   upstream files when a shim or an overlay in `oxide/` can carry the change. The interim shell
   under `apps/desktop/ui` remains until the vendored renderer reaches parity.
 - Accessibility and keyboard behaviour are part of parity, not polish.
+- Brand fonts: Inter for the interface, JetBrains Mono for code and logs. Both are bundled in
+  `vendor/freelens/oxide/fonts` and applied by `oxide/fonts.scss`; the terminal and editor fonts
+  remain user preferences.
 
 ## 7. Extensions (deferred)
 

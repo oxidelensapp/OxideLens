@@ -74,6 +74,13 @@ commands, and renderer listeners receive one Tauri event (`freelens:ipc`) carryi
 channel and arguments. Upstream files are left untouched where a shim can carry the difference.
 Filesystem and process APIs fail loudly until they become Rust commands.
 
+Branding does not edit upstream sources either. `oxide/fonts.scss` declares the Inter and
+JetBrains Mono faces bundled in `oxide/fonts/` and points `--font-main` and `--font-monospace`
+at them; the declarations sit under `html:root`, because upstream declares the same variables in
+`app.scss`, which loads later, and a more specific selector wins without `!important`. The
+terminal keeps its own preference (`--font-terminal` via the user store), and the editor font is
+a preference as well, so neither is forced.
+
 Build the renderer with `scripts/build-oxide-renderer.sh` (Node 24, pinned pnpm). The default
 Tauri configuration keeps the interim shell; `apps/desktop/src-tauri/tauri.oxide.conf.json`
 selects the vendored renderer, enables `withGlobalTauri`, and points `frontendDist` at
