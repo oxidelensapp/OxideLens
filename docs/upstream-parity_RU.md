@@ -26,7 +26,7 @@
 | Список pod'ов, live-логи, выбор контейнера | `core/features/pod-logs`, `kube-object` | x |
 | Панель деталей pod'а | `kube-object` | x |
 | Терминал pod'а (exec/attach) | `pod-terminal`, `terminal` | x |
-| Port-forward | `core/renderer/port-forward` | — |
+| Port-forward | `core/renderer/port-forward` | x |
 | Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |
 | Jobs и CronJobs | `core/features/workloads` | — |
 | Read-only YAML (pod'ы) | resource actions | x |

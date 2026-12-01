@@ -129,6 +129,14 @@ user's shell; pod terminals run `kubectl exec` or `attach` with the cluster's co
 kubeconfig, so credentials stay in Rust and Kubernetes names are validated before they become
 arguments. Node shells and debug-container terminals are not implemented yet.
 
+Port-forwards use the same fetch shim for the renderer's main-process routes: `/api/pods/port-forward/…`
+is answered by `freelens_port_forward_start`, `_get`, and `_stop` instead of a local HTTP proxy.
+Rust starts `kubectl port-forward`, parses the local port from its output, and returns it to the
+renderer; the registry stops the process when the forward is deleted, the cluster disconnects, or
+the application exits, so no listener outlives the window. The renderer cannot choose a kubeconfig
+or inject arguments: the context and path come from the connected candidate, and names and the
+address are validated first.
+
 ## 3. State and concurrency
 
 - Tokio multi-threaded runtime (Tauri default).
@@ -154,8 +162,8 @@ arguments. Node shells and debug-container terminals are not implemented yet.
 - The Tauri capability set is minimal: only the commands the renderer needs.
 - CSP is restrictive; no remote content is loaded into the main window.
 - Secrets are not logged. Debug logging of request headers/bodies is disabled by default.
-- Terminal sessions validate Kubernetes names and build the `kubectl` argv directly; the
-  renderer cannot inject shell words or pick a kubeconfig path.
+- Terminal and port-forward sessions validate Kubernetes names and build the `kubectl` argv
+  directly; the renderer cannot inject shell words or pick a kubeconfig path.
 - Token refresh, exec credential plugins, and proxy support are implemented in Rust; plugin
   execution runs as an explicit, auditable subprocess.
 
