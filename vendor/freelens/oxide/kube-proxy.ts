@@ -45,6 +45,16 @@ async function kubeFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
+  const method = (
+    init?.method ??
+    (typeof input === "object" && "method" in input ? input.method : "GET")
+  ).toUpperCase();
+  const forward = describePortForward(input, method);
+
+  if (forward) {
+    return portForwardResponse(forward);
+  }
+
   const request = describeRequest(input, init);
 
   if (request === undefined) {
@@ -126,6 +136,134 @@ function describeRequest(
     contentType: readContentType(init?.headers),
     watch: isWatch(parsed.searchParams),
   };
+}
+
+interface PortForwardRequest {
+  clusterId: string | undefined;
+  method: string;
+  namespace: string;
+  kind: string;
+  name: string;
+  port: number;
+  forwardPort: number;
+  address: string | undefined;
+}
+
+/**
+ * Recognizes the main-process port-forward routes the renderer calls through
+ * its `apiBase` client: `/api/pods/port-forward/<namespace>/<kind>/<name>`.
+ */
+function describePortForward(
+  input: RequestInfo | URL,
+  method: string,
+): PortForwardRequest | undefined {
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+  let parsed: URL;
+
+  try {
+    parsed = new URL(url, location.href);
+  } catch {
+    return undefined;
+  }
+
+  const match = /^\/api\/pods\/port-forward\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(parsed.pathname);
+
+  if (!match) {
+    return undefined;
+  }
+
+  const [, namespace = "", kind = "", name = ""] = match.map((part) => decodeURIComponent(part));
+  const port = Number(parsed.searchParams.get("port") ?? 0);
+  const forwardPort = Number(parsed.searchParams.get("forwardPort") ?? 0);
+
+  return {
+    clusterId: getClusterIdFromHost(location.host),
+    method,
+    namespace,
+    kind,
+    name,
+    port: Number.isFinite(port) ? port : 0,
+    forwardPort: Number.isFinite(forwardPort) ? forwardPort : 0,
+    address: parsed.searchParams.get("address") ?? undefined,
+  };
+}
+
+async function portForwardResponse(request: PortForwardRequest): Promise<Response> {
+  const { clusterId, method, namespace, kind, name, port, forwardPort, address } = request;
+
+  if (!clusterId) {
+    return mainApiResponse(400, {
+      message: "Port forwarding needs a cluster frame.",
+    });
+  }
+
+  try {
+    if (method === "POST") {
+      const localPort = await invokeCommand<number>("freelens_port_forward_start", {
+        request: {
+          clusterId,
+          namespace,
+          kind,
+          name,
+          port,
+          forwardPort,
+          address: address ?? null,
+        },
+      });
+
+      return mainApiResponse(200, { port: localPort });
+    }
+
+    if (method === "GET") {
+      const localPort = await invokeCommand<number | null>("freelens_port_forward_get", {
+        request: { clusterId, namespace, kind, name, port },
+      });
+
+      return mainApiResponse(200, { port: localPort });
+    }
+
+    if (method === "DELETE") {
+      await invokeCommand("freelens_port_forward_stop", {
+        request: { clusterId, namespace, kind, name, port },
+      });
+
+      return mainApiResponse(200, { status: true });
+    }
+
+    return mainApiResponse(400, {
+      message: `Port forwarding does not support ${method}.`,
+    });
+  } catch (error) {
+    return mainApiResponse(400, { message: messageOf(error) });
+  }
+}
+
+function messageOf(error: unknown): string {
+  if (typeof error === "string") {
+    return error;
+  }
+
+  if (error && typeof error === "object" && "message" in error) {
+    const message = (error as { message: unknown }).message;
+
+    if (typeof message === "string") {
+      return message;
+    }
+  }
+
+  return "Port forwarding failed.";
+}
+
+function mainApiResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 }
 
 function readBody(body: RequestInit["body"]): string | undefined {

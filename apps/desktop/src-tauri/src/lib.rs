@@ -9,6 +9,8 @@
 mod commands;
 mod error;
 mod kube_proxy;
+mod kubectl;
+mod port_forward;
 mod renderer_bridge;
 mod state;
 mod terminal;
@@ -35,7 +37,7 @@ pub fn run() {
         "tauri configuration"
     );
 
-    let result = tauri::Builder::default()
+    let app = match tauri::Builder::default()
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             commands::list_clusters,
@@ -59,14 +61,32 @@ pub fn run() {
             terminal::freelens_shell_open,
             terminal::freelens_shell_write,
             terminal::freelens_shell_resize,
-            terminal::freelens_shell_close
+            terminal::freelens_shell_close,
+            port_forward::freelens_port_forward_start,
+            port_forward::freelens_port_forward_get,
+            port_forward::freelens_port_forward_stop
         ])
-        .run(context);
+        .build(context)
+    {
+        Ok(app) => app,
+        Err(error) => {
+            tracing::error!(%error, "failed to build the OxideLens desktop shell");
+            std::process::exit(1);
+        }
+    };
 
-    if let Err(error) = result {
-        tracing::error!(%error, "failed to run the OxideLens desktop shell");
-        std::process::exit(1);
-    }
+    app.run(|handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            use tauri::Manager;
+
+            let state = handle.state::<AppState>();
+
+            // Child processes do not end with their parent: a PTY ignores the
+            // shell closing, and kubectl keeps its listener, so stop both.
+            state.terminals.close_all();
+            state.port_forwards.close_all();
+        }
+    });
 }
 
 fn init_tracing() {
