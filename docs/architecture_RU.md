@@ -93,9 +93,8 @@ upstream `v2.1.0` (`c4700f9`). Он собирается под webview конф
 Reconnect) заменяет соединение, не рассылая промежуточный disconnect. Рендерер выгружает фрейм
 кластера, как только состояние сообщает `disconnected`, поэтому лишний disconnect оставляет
 экран на «Connecting» без фрейма. Cluster frames остаются на том же origin (id кластера
-передаётся в query string), потому что custom
-protocol Tauri не разрешает поддомены; шим `conf` на `localStorage` позволяет кадру собрать
-хранилище до старта графа зависимостей.
+передаётся в query string), потому что custom protocol Tauri не разрешает поддомены; шим
+`conf` на `localStorage` позволяет кадру собрать хранилище до старта графа зависимостей.
 
 Cluster frames — это same-origin iframe, а Tauri внедряет свой JavaScript API только в главный
 фрейм. Поэтому шим `tauri-api` ищет `window.__TAURI__` во фрейме и при отсутствии берёт его из
