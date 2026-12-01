@@ -55,7 +55,7 @@
 
 | Функция | Область апстрима | Статус |
 | --- | --- | --- |
-| Helm-релизы и чарты | `core/features/helm-releases`, `helm-charts` | — |
+| Helm-релизы и чарты | `core/features/helm-releases`, `helm-charts` | ~ (релизы: список, детали, значения, история; чарты и операции записи — нет) |
 | Метрики (Prometheus) и дашборды | `metrics`, `core/features/metrics` | — |
 | Каталог (шаблоны/приложения) | `catalog` | — |
 | Логи в файл / debug-контейнеры | `population-of-logs-to-a-file`, `debug-containers` | — |

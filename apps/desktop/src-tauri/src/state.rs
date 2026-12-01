@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
-use oxidelens_app::ClusterService;
+use oxidelens_app::{ClusterService, helm::HelmService};
 use oxidelens_core::ClusterId;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
@@ -23,6 +23,8 @@ pub struct WatchSubscription {
 pub struct AppState {
     /// Cluster discovery and lifecycle service.
     pub clusters: Arc<ClusterService>,
+    /// Helm releases read from the connected clusters.
+    pub helm: Arc<HelmService>,
     /// Watches started by the renderer, keyed by the id it chose.
     pub kube_watches: Arc<Mutex<HashMap<String, WatchSubscription>>>,
     /// Terminal sessions started by the renderer.
@@ -35,6 +37,7 @@ impl AppState {
     /// Builds the state for a running shell.
     pub fn new(clusters: Arc<ClusterService>) -> Self {
         Self {
+            helm: Arc::new(HelmService::new(Arc::clone(&clusters))),
             clusters,
             kube_watches: Arc::new(Mutex::new(HashMap::new())),
             terminals: Arc::new(TerminalRegistry::default()),

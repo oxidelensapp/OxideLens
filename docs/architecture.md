@@ -146,6 +146,20 @@ address are validated first. A requested local port is bound as a probe before k
 a service is checked for ready endpoints, so a busy port or a selector with no pods fails
 immediately instead of waiting for the start timeout.
 
+Helm releases are read from the cluster, not from a `helm` binary. Helm stores every revision as
+a Secret (or, with the `configmap` driver, a ConfigMap) labelled `owner=helm`, and
+`HelmService` in `oxidelens-app` lists those objects through the same authenticated API client
+as every other request, decodes the base64 payload, gunzips it, and parses the release JSON.
+Listing keeps the object with the highest `version` label per release before decoding, so a
+cluster with many superseded revisions costs one request page and one decode per release. The
+renderer gets the list and the details over its `list-helm-releases` and `get-helm-release`
+channels and the details view renders values, notes, and the resources decoded from the
+manifest. History and values, which Freelens serves over main-process HTTP routes, are answered
+by the fetch shim with `freelens_helm_release_history` and `freelens_helm_release_values`; the
+history reads the superseded revisions too, while every other view shows the latest one. Chart
+repositories and the write actions (install, upgrade, rollback, delete) still need a helm
+binary and are not implemented.
+
 ## 3. State and concurrency
 
 - Tokio multi-threaded runtime (Tauri default).

@@ -32,7 +32,9 @@ integration. This directory supplies the browser-side substitutions:
   turning watches into a `ReadableStream` fed by a Tauri channel. It also
   answers the renderer's `/api/pods/port-forward/…` routes with the
   `freelens_port_forward_*` commands, which own the `kubectl port-forward`
-  process.
+  process, and its Helm `/api/v2/releases/<namespace>/<name>/{history,values}`
+  routes with `freelens_helm_release_history` and `freelens_helm_release_values`,
+  which read the release objects helm stores in the cluster.
 - `tcp-port-used-shim.ts` — the renderer probes a local port after stopping a
   forward. Rust stops the process before the request resolves, and `net` has
   no browser equivalent, so the probe resolves immediately.

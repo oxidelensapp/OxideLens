@@ -10,10 +10,15 @@ repository.workspace = true
 
 [dependencies]
 async-trait.workspace = true
+base64.workspace = true
+flate2.workspace = true
 oxidelens-core.workspace = true
 serde.workspace = true
+serde-saphyr.workspace = true
+serde_json.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
 futures-util.workspace = true

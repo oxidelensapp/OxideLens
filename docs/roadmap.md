@@ -65,7 +65,8 @@ from the transport adapter.
 - [x] Local and pod terminals over the PTY protocol (`exec`/`attach`)
 - [ ] Node shells and debug-container terminals
 - [x] Port-forward with lifecycle management (pods and services, `kubectl`)
-- [ ] Helm releases and charts (repositories, install/upgrade/rollback)
+- [x] Helm releases: list, details, values, history (read from the cluster's release objects)
+- [ ] Helm charts and repositories; install, upgrade, rollback, delete
 - [ ] Metrics (Prometheus integration), cluster and workload dashboards
 - [ ] Catalog of cluster templates/apps
 - [ ] Multi-cluster workspace and cluster switching

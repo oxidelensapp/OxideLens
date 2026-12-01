@@ -17,6 +17,9 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
 use tokio_util::sync::CancellationToken;
 
+/// Helm releases read from the objects helm stores them in.
+pub mod helm;
+
 /// Renderer-facing view of an established connection.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
