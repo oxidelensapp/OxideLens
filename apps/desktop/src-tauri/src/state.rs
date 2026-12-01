@@ -5,7 +5,7 @@ use oxidelens_core::ClusterId;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
-use crate::terminal::TerminalRegistry;
+use crate::{port_forward::PortForwardRegistry, terminal::TerminalRegistry};
 
 /// A long-lived API request started on behalf of a renderer frame.
 pub struct WatchSubscription {
@@ -27,6 +27,8 @@ pub struct AppState {
     pub kube_watches: Arc<Mutex<HashMap<String, WatchSubscription>>>,
     /// Terminal sessions started by the renderer.
     pub terminals: Arc<TerminalRegistry>,
+    /// Port forwards started by the renderer.
+    pub port_forwards: Arc<PortForwardRegistry>,
 }
 
 impl AppState {
@@ -36,6 +38,7 @@ impl AppState {
             clusters,
             kube_watches: Arc::new(Mutex::new(HashMap::new())),
             terminals: Arc::new(TerminalRegistry::default()),
+            port_forwards: Arc::new(PortForwardRegistry::default()),
         }
     }
 

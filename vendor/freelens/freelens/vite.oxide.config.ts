@@ -42,6 +42,9 @@ const aliases: Array<{ find: RegExp; replacement: string }> = [
   // `conf` reads its JSON file synchronously, which a webview cannot do. The
   // shim serves the store from a localStorage cache the shell fills.
   { find: /^conf$/, replacement: resolve(oxide, "conf-shim.ts") },
+  // The renderer probes a local port after stopping a forward. Rust stops the
+  // process before the request resolves, and `net` has no browser equivalent.
+  { find: /^tcp-port-used$/, replacement: resolve(oxide, "tcp-port-used-shim.ts") },
 ];
 
 // Cluster frames must stay on the same origin behind Tauri's custom protocol;

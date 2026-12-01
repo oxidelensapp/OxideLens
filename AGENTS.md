@@ -40,8 +40,9 @@ Tauri IPC bridge. Kubeconfig contexts populate the catalog, connect/disconnect i
 cluster frames render same-origin, and their Kubernetes API traffic (requests and watches) is
 proxied through Rust, which also discovers resources and reviews permissions for them. Terminal
 tabs run through a Rust PTY bridge: local and cluster shells plus pod `exec`/`attach`; node
-shells and debug containers are pending. Covering the remaining main-process channels and the
-parity checks are the next milestones.
+shells and debug containers are pending. Port-forwards for pods and services run
+`kubectl port-forward` from Rust and stop with the cluster or the application. Covering the
+remaining main-process channels and the parity checks are the next milestones.
 
 See `docs/roadmap.md` for the live checklist and `docs/upstream-parity.md` for the feature
 matrix. Update both when a feature lands.

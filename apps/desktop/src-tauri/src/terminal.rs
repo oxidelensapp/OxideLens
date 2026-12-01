@@ -10,7 +10,6 @@
 use std::{
     collections::HashMap,
     io::{Read, Write},
-    path::PathBuf,
     sync::{Arc, Mutex},
 };
 
@@ -19,7 +18,11 @@ use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_s
 use serde::{Deserialize, Serialize};
 use tauri::{State, ipc::Channel};
 
-use crate::{error::IpcError, state::AppState};
+use crate::{
+    error::IpcError,
+    kubectl::{is_dns_label, is_dns_subdomain, resolve_kubectl},
+    state::AppState,
+};
 
 /// The shell a terminal tab asks for.
 #[derive(Clone, Debug, Deserialize)]
@@ -124,6 +127,18 @@ impl TerminalRegistry {
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .remove(id)
+    }
+
+    /// Stops every terminal, for application shutdown.
+    pub fn close_all(&self) {
+        let mut sessions = self
+            .sessions
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+
+        for (_, session) in sessions.drain() {
+            kill(&session);
+        }
     }
 
     /// Stops every terminal that targets `cluster_id`.
@@ -416,29 +431,6 @@ fn local_shell() -> CommandBuilder {
     command
 }
 
-/// Resolves `kubectl` even when the app was started outside a login shell.
-fn resolve_kubectl() -> String {
-    if let Some(path) = std::env::var_os("KUBECTL")
-        && !path.is_empty()
-    {
-        return PathBuf::from(path).display().to_string();
-    }
-
-    let candidates = [
-        "/opt/homebrew/bin/kubectl",
-        "/usr/local/bin/kubectl",
-        "/usr/bin/kubectl",
-    ];
-
-    for candidate in candidates {
-        if std::path::Path::new(candidate).is_file() {
-            return candidate.to_string();
-        }
-    }
-
-    "kubectl".to_string()
-}
-
 fn spawn_terminal(
     command: CommandBuilder,
     size: PtySize,
@@ -559,40 +551,9 @@ fn decode_utf8(pending: &mut Vec<u8>, chunk: &[u8]) -> String {
     }
 }
 
-fn is_dns_label(name: &str) -> bool {
-    let bytes = name.as_bytes();
-
-    !bytes.is_empty()
-        && bytes.len() <= 63
-        && bytes
-            .iter()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-')
-        && bytes[0] != b'-'
-        && bytes[bytes.len() - 1] != b'-'
-}
-
-fn is_dns_subdomain(name: &str) -> bool {
-    !name.is_empty() && name.len() <= 253 && name.split('.').all(is_dns_label)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn validates_kubernetes_names() {
-        assert!(is_dns_label("default"));
-        assert!(is_dns_label("kube-system"));
-        assert!(!is_dns_label(""));
-        assert!(!is_dns_label("-pod"));
-        assert!(!is_dns_label("Pod"));
-        assert!(!is_dns_label("a b"));
-
-        assert!(is_dns_subdomain("web-0"));
-        assert!(is_dns_subdomain("pod.example"));
-        assert!(!is_dns_subdomain(""));
-        assert!(!is_dns_subdomain("pod..example"));
-    }
 
     #[test]
     fn utf8_characters_survive_chunk_boundaries() {

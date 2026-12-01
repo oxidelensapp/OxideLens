@@ -280,6 +280,7 @@ async fn deactivate_cluster(app: &AppHandle, state: &AppState, arg: Option<&Valu
     // ends with the cluster it belongs to.
     state.cancel_watches_for(&id).await;
     state.terminals.close_for_cluster(&id);
+    state.port_forwards.close_for_cluster(&id);
     clusters.disconnect(&id).await;
     tracing::info!(cluster = %id, "disconnected cluster from the Freelens catalog");
 

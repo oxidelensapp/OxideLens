@@ -24,7 +24,7 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 | Pods list, live logs, container selection | `core/features/pod-logs`, `kube-object` | x |
 | Pod details panel | `kube-object` | x |
 | Pod terminal (exec/attach) | `pod-terminal`, `terminal` | x |
-| Port-forward | `core/renderer/port-forward` | — |
+| Port-forward | `core/renderer/port-forward` | x |
 | Deployments / ReplicaSets / StatefulSets / DaemonSets | `core/features/workloads` | — |
 | Jobs and CronJobs | `core/features/workloads` | — |
 | Read-only YAML view (pods) | resource actions | x |

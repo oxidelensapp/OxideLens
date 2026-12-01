@@ -26,7 +26,13 @@ integration. This directory supplies the browser-side substitutions:
   router navigation and reloads keep the frame bound to its cluster.
 - `kube-proxy.ts` — replaces `globalThis.fetch` and routes `/api-kube/` traffic
   to the shell's `freelens_kube_*` commands, completing responses directly and
-  turning watches into a `ReadableStream` fed by a Tauri channel.
+  turning watches into a `ReadableStream` fed by a Tauri channel. It also
+  answers the renderer's `/api/pods/port-forward/…` routes with the
+  `freelens_port_forward_*` commands, which own the `kubectl port-forward`
+  process.
+- `tcp-port-used-shim.ts` — the renderer probes a local port after stopping a
+  forward. Rust stops the process before the request resolves, and `net` has
+  no browser equivalent, so the probe resolves immediately.
 - `drag-region.ts` — turns the top bar into a window drag handle. The renderer
   declares `-webkit-app-region: drag`, which only Chromium implements; the shim
   starts the native Tauri drag on mousedown and leaves controls and upstream's
@@ -78,5 +84,7 @@ the binary runs, because Tauri embeds the resolved config at compile time.
   for the kinds that discovery and the permission reviews report.
 - Terminals run local shells and pod `exec`/`attach`. Node shells, debug
   containers, and terminal resumption across a reload are not implemented.
+- Port-forwards run `kubectl port-forward` from the system `PATH` (or
+  `$KUBECTL`); a bundled kubectl is not shipped yet.
 - General process execution and extension installation still need Rust
   commands.

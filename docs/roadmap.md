@@ -63,7 +63,7 @@ from the transport adapter.
 
 - [x] Local and pod terminals over the PTY protocol (`exec`/`attach`)
 - [ ] Node shells and debug-container terminals
-- [ ] Port-forward with lifecycle management
+- [x] Port-forward with lifecycle management (pods and services, `kubectl`)
 - [ ] Helm releases and charts (repositories, install/upgrade/rollback)
 - [ ] Metrics (Prometheus integration), cluster and workload dashboards
 - [ ] Catalog of cluster templates/apps
