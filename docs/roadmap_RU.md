@@ -41,6 +41,7 @@ pod'ы, открывает логи и read-only манифест — без Ele
 - [x] Каталог из контекстов kubeconfig и заполнение cluster store рендерера
 - [x] Connect/disconnect кластеров через Rust с живой синхронизацией состояния
 - [x] Same-origin cluster frames (sidebar, overview) в webview
+- [x] Полный UI cluster frame: IPC-мост для iframe и WebKit-полифиллы
 - [x] Проксирование Kubernetes API из cluster frame через Rust, включая watch-потоки
 - [x] Доступность кластера: discovery API и проверки прав в Rust
 - [ ] Покрытие остальных main-каналов (расширения, оставшийся persistence)
