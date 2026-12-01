@@ -44,7 +44,7 @@ pub async fn freelens_ipc_invoke(
             initial_cluster_states(&state.clusters).await
         }
         "activate-cluster" => {
-            activate_cluster(&app, &state.clusters, args.first()).await;
+            activate_cluster(&app, &state, args.first()).await;
             Value::Null
         }
         "deactivate-cluster" => {
@@ -152,7 +152,7 @@ pub fn freelens_show_item_in_folder(path: String) -> Result<(), IpcError> {
 /// Prefix the renderer uses to push a changed persistent-storage document.
 const STORE_SYNC_MAIN_PREFIX: &str = "store-sync-main:";
 
-async fn activate_cluster(app: &AppHandle, clusters: &ClusterService, arg: Option<&Value>) {
+async fn activate_cluster(app: &AppHandle, state: &AppState, arg: Option<&Value>) {
     let Some(cluster_id) = arg
         .and_then(|value| value.get("clusterId"))
         .and_then(Value::as_str)
@@ -161,12 +161,47 @@ async fn activate_cluster(app: &AppHandle, clusters: &ClusterService, arg: Optio
         return;
     };
 
+    let clusters = &state.clusters;
+    let force = arg
+        .and_then(|value| value.get("force"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let id = ClusterId::new(cluster_id);
-    let _ = emit_to_renderer(
-        app,
-        "cluster-state-sync",
-        vec![json!({ "clusterId": cluster_id, "state": cluster_state(false, None) })],
-    );
+    let already_connected = clusters
+        .connections()
+        .await
+        .iter()
+        .any(|connection| connection.cluster.id == id);
+
+    // Freelens treats activation of an active cluster as a no-op. Reconnecting
+    // here would broadcast `disconnected` for a moment, and the renderer reacts
+    // to that by tearing down the cluster frame it is about to show.
+    if already_connected && !force {
+        let accessibility = match clusters.accessibility(&id).await {
+            Some(cached) => Some(cached),
+            None => refresh_cluster_accessibility(&id, clusters).await,
+        };
+
+        let _ = emit_to_renderer(
+            app,
+            "cluster-state-sync",
+            vec![json!({
+                "clusterId": cluster_id,
+                "state": cluster_state(true, accessibility.as_ref()),
+            })],
+        );
+        let _ = push_catalog(app, clusters).await;
+
+        return;
+    }
+
+    // A forced activation (the Reconnect button) replaces the connection but,
+    // like upstream, does not announce a disconnect in between, because the
+    // renderer would unload the frame whose resources are being refreshed.
+    if already_connected {
+        state.cancel_watches_for(&id).await;
+        clusters.disconnect(&id).await;
+    }
 
     let mut accessibility = None;
 
@@ -178,21 +213,7 @@ async fn activate_cluster(app: &AppHandle, clusters: &ClusterService, arg: Optio
                 "activated cluster for the Freelens catalog"
             );
 
-            match clusters.refresh_accessibility(&id).await {
-                Ok(detected) => {
-                    tracing::info!(
-                        cluster = %id,
-                        namespaces = detected.allowed_namespaces.len(),
-                        resources = detected.known_resources.len(),
-                        visible = detected.resources_to_show.len(),
-                        "discovered cluster resources"
-                    );
-                    accessibility = Some(detected);
-                }
-                Err(error) => {
-                    tracing::warn!(cluster = %id, %error, "cluster accessibility discovery failed");
-                }
-            }
+            accessibility = refresh_cluster_accessibility(&id, clusters).await;
         }
         Err(error) => {
             tracing::warn!(cluster = %id, error = %error, "cluster activation failed");
@@ -205,15 +226,43 @@ async fn activate_cluster(app: &AppHandle, clusters: &ClusterService, arg: Optio
         .iter()
         .any(|connection| connection.cluster.id == id);
 
+    let state = if connected {
+        cluster_state(true, accessibility.as_ref())
+    } else {
+        unreachable_cluster_state()
+    };
+
     let _ = emit_to_renderer(
         app,
         "cluster-state-sync",
-        vec![json!({
-            "clusterId": cluster_id,
-            "state": cluster_state(connected, accessibility.as_ref()),
-        })],
+        vec![json!({ "clusterId": cluster_id, "state": state })],
     );
     let _ = push_catalog(app, clusters).await;
+}
+
+/// Re-runs discovery for an activation and returns the answer, if any.
+async fn refresh_cluster_accessibility(
+    id: &ClusterId,
+    clusters: &ClusterService,
+) -> Option<ClusterAccessibility> {
+    match clusters.refresh_accessibility(id).await {
+        Ok(detected) => {
+            tracing::info!(
+                cluster = %id,
+                namespaces = detected.allowed_namespaces.len(),
+                resources = detected.known_resources.len(),
+                visible = detected.resources_to_show.len(),
+                "discovered cluster resources"
+            );
+
+            Some(detected)
+        }
+        Err(error) => {
+            tracing::warn!(cluster = %id, %error, "cluster accessibility discovery failed");
+
+            None
+        }
+    }
 }
 
 async fn deactivate_cluster(app: &AppHandle, state: &AppState, arg: Option<&Value>) {
@@ -373,6 +422,27 @@ fn cluster_state(connected: bool, accessibility: Option<&ClusterAccessibility>) 
         "resourcesToShow": accessibility.resources_to_show,
         "knownResources": accessibility.known_resources,
         "isGlobalWatchEnabled": accessibility.is_global_watch_enabled,
+    })
+}
+
+/// State broadcast after an activation that could not connect.
+///
+/// `disconnected` is the renderer's "the user asked for this cluster" flag, not
+/// "the connection works": upstream keeps it false while a connection is being
+/// established or retried. Reporting `disconnected` here would make the
+/// renderer unload the cluster frame, leaving the view on "Connecting" with no
+/// frame left to show once the connection recovers.
+fn unreachable_cluster_state() -> Value {
+    json!({
+        "online": false,
+        "disconnected": false,
+        "accessible": false,
+        "ready": false,
+        "isAdmin": false,
+        "allowedNamespaces": [],
+        "resourcesToShow": [],
+        "knownResources": [],
+        "isGlobalWatchEnabled": false,
     })
 }
 
@@ -739,6 +809,17 @@ mod tests {
         assert_eq!(state["allowedNamespaces"][0], "team-dev");
         assert_eq!(state["resourcesToShow"][0], "pods");
         assert_eq!(state["knownResources"][0]["apiName"], "pods");
+    }
+
+    #[test]
+    fn failed_activation_keeps_the_cluster_wanted() {
+        let state = unreachable_cluster_state();
+
+        assert_eq!(state["online"], false);
+        assert_eq!(state["disconnected"], false);
+        assert_eq!(state["accessible"], false);
+        assert_eq!(state["ready"], false);
+        assert_eq!(state["knownResources"].as_array().unwrap().len(), 0);
     }
 
     #[test]

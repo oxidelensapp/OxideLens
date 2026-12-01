@@ -85,7 +85,12 @@ The shell feeds the renderer catalog from `catalog:items`; kubeconfig contexts a
 into the renderer's cluster store over `store-sync-renderer:<path>` once its listener is
 registered. The renderer's own store updates arrive on `store-sync-main:<path>` and Rust writes
 them to the user data directory. `activate-cluster` and `deactivate-cluster` call
-`ClusterService`, and each transition is broadcast as `cluster-state-sync`. Cluster frames stay
+`ClusterService`, and each transition is broadcast as `cluster-state-sync`. Activation is
+idempotent: re-opening an active cluster keeps its frame and only re-broadcasts the cached
+discovery result, and a forced activation (`force`, the Reconnect button) replaces the
+connection without broadcasting an intermediate disconnect. The renderer drops a cluster frame
+as soon as its state reports `disconnected`, so a needless disconnect leaves the view stuck on
+"Connecting" with no frame to show. Cluster frames stay
 on the same origin (the cluster id travels in the query string) because Tauri's custom protocol
 does not resolve subdomains; a `conf` shim backed by `localStorage` lets a frame build its store
 before its dependency graph starts.
