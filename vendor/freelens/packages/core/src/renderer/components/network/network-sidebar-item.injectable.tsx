@@ -22,7 +22,7 @@ const networkSidebarItemInjectable = getInjectable({
 
     return {
       parentId: null,
-      getIcon: () => <Icon material="device_hub" />,
+      getIcon: () => <Icon material="share" />,
       title: title,
       onClick: noop,
       orderNumber: getClusterPageMenuOrder(id, sidebarMenuItemIds[id]),

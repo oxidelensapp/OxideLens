@@ -19,7 +19,7 @@ const validatingWebhookConfigurationsSidebarItemInjectable = getInjectable({
 
     return {
       parentId: configSidebarItemInjectable.id,
-      title: "Validating Webhook Configs",
+      title: "Validating Webhook Configurations",
       onClick: di.inject(navigateToValidatingWebhookConfigurationsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,

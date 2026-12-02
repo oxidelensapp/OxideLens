@@ -1,0 +1,70 @@
+.header {
+  display: flex;
+  flex: 0 0 45px;
+  align-items: center;
+  height: 45px;
+  padding: 0 12px;
+}
+
+.select {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--contentColor);
+  box-shadow: 0 0 0 1px var(--borderColor);
+  color: var(--textColorPrimary);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+}
+
+.select:hover {
+  box-shadow: 0 0 0 1px var(--textColorTertiary);
+}
+
+.select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.selectValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectCaret {
+  flex-shrink: 0;
+  margin-left: 8px;
+  color: var(--textColorPrimary);
+}
+
+.search {
+  display: flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--textColorPrimary);
+  cursor: pointer;
+}
+
+.search:hover {
+  color: var(--textColorAccent);
+}
+
+.menu {
+  min-width: 331px;
+}

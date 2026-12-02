@@ -9,10 +9,6 @@ import { Icon } from "@freelensapp/icon";
 import { NavLink } from "@freelensapp/routing";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
-import React from "react";
-import { sideBarItemCustomResourcePrefix } from "../custom-resource-definitions/groups-sidebar-items-computed.injectable";
-import favoritesOverviewSidebarItemInjectable from "../favorites/overview/sidebar-item.injectable";
-import favoritesStoreInjectable, { FavoritesStore } from "../favorites/store.injectable";
 import styles from "./sidebar-items.module.scss";
 import sidebarStorageInjectable from "./sidebar-storage/sidebar-storage.injectable";
 
@@ -23,20 +19,23 @@ import type { SidebarStorageState } from "./sidebar-storage/sidebar-storage.inje
 
 interface Dependencies {
   sidebarStorage: StorageLayer<SidebarStorageState>;
-  favoritesStore: FavoritesStore;
 }
 
 export interface SidebarItemProps {
   item: SidebarItemDeclaration;
+  /**
+   * Depth in the navigator tree. Lens indents the arrow column by 8px per
+   * level and keeps the same 24px row height at every depth.
+   */
+  level?: number;
 }
 
 const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies) => {
-  const { item, sidebarStorage, favoritesStore } = props;
+  const { item, level = 0, sidebarStorage } = props;
   const id = item.id;
   const expanded = sidebarStorage.get().expanded[id] ?? false;
   const isExpandable = item.children.length > 0 && item.children.some(isShownInSidebarTree);
   const isActive = item.isActive.get();
-  const isFavorite = favoritesStore.has(id);
 
   const toggleExpand = () => {
     sidebarStorage.merge((draft) => {
@@ -44,13 +43,6 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
     });
   };
 
-  const toggleFavorite = (event: React.MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    item.id.includes(sideBarItemCustomResourcePrefix)
-      ? favoritesStore.toggle(item, "crd")
-      : favoritesStore.toggle(item, "static");
-  };
 
   const renderSubMenu = () => {
     if (!isExpandable || !expanded) {
@@ -60,7 +52,7 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
     return (
       <div className={styles.subMenu}>
         {item.children.map((child) => (
-          <SidebarItem key={child.id} item={child} />
+          <SidebarItem key={child.id} item={child} level={level + 1} />
         ))}
       </div>
     );
@@ -73,14 +65,20 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
   return (
     <div
       className={styles.SidebarItem}
+      role="treeitem"
+      aria-level={level}
+      aria-selected={isActive}
+      aria-expanded={isExpandable ? expanded : undefined}
       data-testid={id}
       data-is-active-test={isActive}
       data-parent-id-test={item.parentId}
+      data-level={level}
     >
       <NavLink
         to={""}
         isActive={() => isActive}
         className={styles.navItem}
+        style={{ paddingLeft: `${2 + level * 8}px` }}
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -93,24 +91,17 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
         }}
         data-testid={`link-for-${id}`}
       >
+        <span className={styles.expandSlot}>
+          {isExpandable && (
+            <Icon
+              className={styles.expandIcon}
+              material={expanded ? "keyboard_arrow_down" : "keyboard_arrow_right"}
+              data-testid={`expand-icon-for-${id}`}
+            />
+          )}
+        </span>
         {item.getIcon?.()}
-        <span>{item.title}</span>
-        {isExpandable && (
-          <Icon
-            className={styles.expandIcon}
-            material={expanded ? "keyboard_arrow_up" : "keyboard_arrow_down"}
-            data-testid={`expand-icon-for-${id}`}
-          />
-        )}
-        {item.parentId && !isExpandable && id !== favoritesOverviewSidebarItemInjectable.id && (
-          <Icon
-            className={styles.pinIcon}
-            svg={isFavorite ? "push_off" : "push_pin"}
-            data-testid={`pin-icon-for-${id}`}
-            onClick={(event) => toggleFavorite(event)}
-            size={16}
-          />
-        )}
+        <span className={styles.title}>{item.title}</span>
       </NavLink>
       {renderSubMenu()}
     </div>
@@ -121,7 +112,6 @@ export const SidebarItem = withInjectables<Dependencies, SidebarItemProps>(NonIn
   getProps: (di, props) => ({
     ...props,
     sidebarStorage: di.inject(sidebarStorageInjectable),
-    favoritesStore: di.inject(favoritesStoreInjectable),
   }),
 });
 

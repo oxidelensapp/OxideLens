@@ -25,7 +25,7 @@ const eventsSidebarItemInjectable = getInjectable({
 
     return {
       parentId: null,
-      getIcon: () => <Icon material="access_time" />,
+      getIcon: () => <Icon material="schedule" />,
       title: title,
       onClick: di.inject(navigateToEventsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
