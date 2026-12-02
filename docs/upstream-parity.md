@@ -11,7 +11,7 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 | --- | --- | --- |
 | Kubeconfig discovery and context list | `core/features/add-cluster`, main cluster manager | x |
 | Connect / disconnect lifecycle | main cluster manager | x |
-| Cluster sidebar and status | `cluster-sidebar`, `core/renderer/frames` | ~ (interim shell) |
+| Cluster sidebar and status | `cluster-sidebar`, `core/renderer/frames` | ~ |
 | Namespace filtering | `core/features/namespace-filtering` | — |
 | Resource search and command palette | `command-pallet`, `search-store` | — |
 | Hotbar and favourites | `hotbar`, `favorites` | — |
