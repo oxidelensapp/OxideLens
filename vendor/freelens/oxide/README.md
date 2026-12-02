@@ -14,6 +14,10 @@ integration. This directory supplies the browser-side substitutions:
 - `lens-parity.scss` — the parts of Lens' look that a colour token cannot carry: the grey pill on
   the current sidebar item (instead of the accent block), row and header separators, the cluster
   dropdown at the top of the sidebar, and the browser-tab shape of the view tabs.
+- `context-menu.ts` — suppresses the platform context menu outside editable fields. Electron
+  showed none unless the renderer asked for one, so in WebKit the native menu used to cover the
+  hotbar's "Remove from Hotbar" and the table and terminal menus. Inputs, text areas and
+  contenteditable elements keep the native menu for copy, paste and spell checking.
 - `polyfills.ts` — `process`, `Buffer`, `global`, `setImmediate`, and
   `requestIdleCallback` globals; WebKit lacks the idle callback the renderer's
   render-delay component calls, and the catalog crashes without it.
