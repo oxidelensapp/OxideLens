@@ -13,16 +13,19 @@
     min-height: 24px;
     gap: 0;
     text-decoration: none;
-    padding: 1px 8px 1px 2px;
+    padding: 1px 8px 1px 0;
     cursor: pointer;
     color: var(--textColorPrimary);
     font-size: 14px;
     line-height: 21px;
 
-    &:global(.active),
-    &:hover {
-      background: rgba(195, 195, 195, 0.5);
+    &:global(.active) {
+      background: color-mix(in srgb, var(--borderFaintColor), transparent 50%);
       color: var(--textColorAccent);
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--borderFaintColor), transparent 50%);
     }
 
     > :global(.Icon) {
@@ -42,10 +45,6 @@
       margin-right: 0;
     }
 
-    > span[class*="ClusterIcon"] {
-      margin-right: 4px;
-    }
-
     /* Lens draws one 8px guide column per tree level. */
     &::before {
       content: "";
@@ -57,7 +56,7 @@
       background-image: repeating-linear-gradient(
         to right,
         transparent 0 7px,
-        var(--borderColor) 7px 8px
+        var(--borderFaintColor) 7px 8px
       );
       background-position: 0 0;
       pointer-events: none;
@@ -71,26 +70,16 @@
   &[data-level="2"] > .navItem::before {
     width: 17px;
     background-image:
-      linear-gradient(to right, transparent 0 7px, var(--borderColor) 7px 8px, transparent 8px 17px),
-      linear-gradient(
-        to right,
-        transparent 0 15px,
-        var(--lens-cluster-color, var(--borderColor)) 15px 16px,
-        transparent 16px 17px
-      );
+      linear-gradient(to right, transparent 0 7px, var(--borderFaintColor) 7px 8px, transparent 8px 17px),
+      linear-gradient(to right, transparent 0 15px, var(--borderFaintColor) 15px 16px, transparent 16px 17px);
   }
 
   &[data-level="3"] > .navItem::before {
     width: 25px;
     background-image:
-      linear-gradient(to right, transparent 0 7px, var(--borderColor) 7px 8px, transparent 8px 25px),
-      linear-gradient(
-        to right,
-        transparent 0 15px,
-        var(--lens-cluster-color, var(--borderColor)) 15px 16px,
-        transparent 16px 25px
-      ),
-      linear-gradient(to right, transparent 0 23px, var(--borderColor) 23px 24px, transparent 24px 25px);
+      linear-gradient(to right, transparent 0 7px, var(--borderFaintColor) 7px 8px, transparent 8px 25px),
+      linear-gradient(to right, transparent 0 15px, var(--borderFaintColor) 15px 16px, transparent 16px 25px),
+      linear-gradient(to right, transparent 0 23px, var(--borderFaintColor) 23px 24px, transparent 24px 25px);
   }
 
   .title {
@@ -119,19 +108,78 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 8px;
-    padding-right: 4px;
+    gap: 4px;
+    padding-right: 6px;
   }
 
   .connectedDot {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #28a745;
+    background: var(--colorSuccess);
   }
 
   .contextDrill {
+    width: 12px;
+    min-width: 12px;
+    height: 12px;
     margin-right: 0;
-    color: var(--textColorSecondary);
+    color: var(--textColorPrimary);
+  }
+}
+
+.sectionTitle {
+  flex: 1;
+  margin-left: 12px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--textColorAccent);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 21px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.trailingButton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.trailingButton:hover {
+  color: var(--textColorAccent);
+}
+
+.localDrill {
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+.navItem:hover .localDrill {
+  opacity: 1;
+}
+
+.warning {
+  color: var(--colorWarning);
+}
+
+.spinning {
+  animation: navigator-spin 1s linear infinite;
+}
+
+@keyframes navigator-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

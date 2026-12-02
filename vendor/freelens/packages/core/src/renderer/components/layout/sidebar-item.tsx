@@ -80,7 +80,7 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
         to={""}
         isActive={() => isRowActive}
         className={styles.navItem}
-        style={{ paddingLeft: `${2 + level * 8}px` }}
+        style={{ paddingLeft: `${level * 8}px` }}
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();

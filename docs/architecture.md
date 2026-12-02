@@ -45,9 +45,10 @@ Key ports (grow over time):
 
 ### `oxidelens-kube`
 
-Implements the core ports with `kube`/`kube-client`: kubeconfig discovery (`$KUBECONFIG`, then
-`~/.kube/config`), client construction, typed reads, watch streams, log streams, and read-only
-YAML rendering via `serde-saphyr`. All Kubernetes and TLS details stay here. Errors are mapped
+Implements the core ports with `kube`/`kube-client`: kubeconfig discovery (`$KUBECONFIG`, or
+`~/.kube/config` together with the other YAML files beside it), client construction, typed reads,
+watch streams, log streams, and read-only YAML rendering via `serde-saphyr`. Contexts with the same
+name across files are merged once, first file wins, as kubectl and Lens do. All Kubernetes and TLS details stay here. Errors are mapped
 to core error types; no `kube` types leak outward.
 
 TLS uses rustls with the `ring` provider (kube's `ring` feature). rustls 0.23 refuses to pick a
@@ -90,7 +91,8 @@ the renderer's `initial-system-theme-type` request from the window's theme and b
 `system-theme-type-update` when the window reports a change, so the light and dark variants switch
 with macOS instead of staying dark. The palette is the Lens one: the tokens of the default theme
 in `freelens.theme.yaml` carry Lens' blue accent (#3d90ce), its greys and its status colours for
-both variants. That file is the one vendored file whose data OxideLens owns; the theme system
+both variants, with the navigator's selection derived from `borderFaintColor` exactly as Lens
+mixes it. That file is the one vendored file whose data OxideLens owns; the theme system
 needs the tokens where the renderer reads them, and an overlay could only fight the inline
 properties the renderer sets on `:root`. The parts a colour token cannot express live in
 `oxide/lens-parity.scss` carries the 2026.11 chrome metrics: a 49px top bar with the arrows at
@@ -101,15 +103,25 @@ status bar shows the connected cluster and its server version from the catalog e
 `metadata.kubeVersion`; the shell fills that on connection. Lens' licence, upgrade and account
 items are intentionally absent: they are commercial chrome, not part of the interface to copy.
 
-The navigator is Lens' tree, not the fork's reorderable menu: a "Local Kubeconfigs" root lists
-every Kubernetes cluster entity in the catalog, and only the active context expands into its
-resources. The tree renders inside the cluster frame because that frame owns the resource items,
-but it reads the catalog through the registry, which every renderer receives over IPC. Clicking
-an inactive context broadcasts a main-frame navigation to `/cluster/<id>`; the existing cluster
-view then activates the cluster, so the navigator adds no second activation path. Context and
-root expansion live in the sidebar storage, and the source selector and magnifier open the
-cluster command palette. The context row carries the hotbar menu and the connection dot; the
-cluster dropdown the fork drew, `sidebar-cluster.tsx`, is gone.
+The navigator is Lens' drill-down tree, not the fork's reorderable menu. Its scope stack runs
+from Home through the Kubernetes Clusters section and Local Kubeconfigs to one cluster. The
+selector above the tree names the current scope and lists the scopes back to Home; the tree rows
+carry the same back, expand and drill chevrons as Lens. Home and Local Kubeconfigs list every
+Kubernetes cluster entity, and only the active context expands into its resources; the cluster
+scope shows one context and its pages. The tree renders inside the cluster frame because that
+frame owns the resource items, but it reads the catalog through the registry, which every renderer
+receives over IPC. The scope stack is kept in session storage, so the frame that opens after a
+drill reads the scope its predecessor chose.
+
+Clicking a context's drill chevron activates that cluster through the existing Rust activation
+channel before navigating to `/cluster/<id>`. The current frame stays visible while the
+connection is established, the row shows a spinner, and a failed activation leaves the frame in
+place with the refresh and warning controls Lens shows instead of replacing the window with the
+full-screen "Connecting" status. Clicking the row itself only expands or collapses a context;
+entering a cluster is the chevron's job. Context and root expansion live in the sidebar storage,
+and the magnifier opens the cluster command palette. The context row carries the hotbar menu, the
+connection dot, and the Lens warning state. The cluster dropdown the fork drew,
+`sidebar-cluster.tsx`, is gone.
 
 Cluster pages follow Lens' tab model: one preview tab (italic) follows the open page and is
 replaced by the next navigation, while a double-click pins a tab and pinned tabs stay until they
