@@ -15,6 +15,7 @@ import { broadcastMessage } from "../../../common/ipc";
 import { IpcRendererNavigationEvents } from "../../../common/ipc/navigation-events";
 import visitEntityContextMenuInjectable from "../../../common/catalog/visit-entity-context-menu.injectable";
 import normalizeCatalogEntityContextMenuInjectable from "../../catalog/normalize-menu-item.injectable";
+import { ClusterIcon } from "../avatar/cluster-icon";
 import { lensClusterColor } from "../avatar/lens-cluster-color";
 import { HotbarToggleMenuItem } from "../catalog/hotbar-toggle-menu-item";
 import favoritesSidebarItemInjectable from "../favorites/sidebar-item.injectable";
@@ -137,7 +138,7 @@ const ClusterNode = observer(
               material={active && expanded ? "keyboard_arrow_down" : "keyboard_arrow_right"}
             />
           </span>
-          <Icon svg="kube" style={{ color: clusterColor }} />
+          <ClusterIcon color={clusterColor} />
           <span className={styles.title}>{cluster.getName()}</span>
           <span className={styles.contextTrailing}>
             {connected && <span className={styles.connectedDot} data-testid="navigator-cluster-connected" />}

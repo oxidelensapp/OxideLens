@@ -219,6 +219,62 @@ html .Tab:not(.disabled).active::after {
   display: none;
 }
 
+/*
+ * Lens' page tab strip: one tab per open page, a preview tab in italics and
+ * pinned tabs that stay. The strip keeps its 36px height when empty.
+ */
+html .PageTabs {
+  flex-shrink: 0;
+  height: 36px;
+  background: var(--layoutTabsBackground);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+html .PageTabs .Tab {
+  height: 36px;
+}
+
+html .PageTabs .Tab .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html .PageTabs .Tab.ephemeral .label {
+  font-style: italic;
+}
+
+html .PageTabs .Tab > .Icon {
+  flex-shrink: 0;
+}
+
+html .PageTabs .Tab .close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+html .PageTabs .Tab .close:hover {
+  color: var(--textColorAccent);
+}
+
+html .PageTabs .Tab.active .close,
+html .PageTabs .Tab:hover .close {
+  opacity: 1;
+}
+
 /* Resource names and namespaces are underlined links in Lens' tables. */
 html .TableCell.name a,
 html .TableCell.namespace a {

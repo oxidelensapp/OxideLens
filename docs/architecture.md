@@ -111,6 +111,13 @@ root expansion live in the sidebar storage, and the source selector and magnifie
 cluster command palette. The context row carries the hotbar menu and the connection dot; the
 cluster dropdown the fork drew, `sidebar-cluster.tsx`, is gone.
 
+Cluster pages follow Lens' tab model: one preview tab (italic) follows the open page and is
+replaced by the next navigation, while a double-click pins a tab and pinned tabs stay until they
+are closed. Closing the last tab returns to the catalog. The tabs live in the cluster frame that
+owns the page and its navigator, so every open cluster keeps its own set for the session; the
+fork's section tabs (Config Maps / Secrets / …) are not rendered, because the page tab carries
+the title.
+
 `oxide/typography.scss` keeps Lens' type scale (14px body, 12px secondary, 16px headings) and gives
 table columns a minimum width taken from their column class. Upstream sizes columns by a flex
 share of the window, so a narrow window squeezes them below the width of their own header and the

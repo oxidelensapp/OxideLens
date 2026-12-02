@@ -65,6 +65,12 @@ export interface TabProps<D> extends DOMAttributes<HTMLElement> {
   icon?: StrictReactNode | string; // material-io name or custom icon
   label?: StrictReactNode;
   value: D;
+  /**
+   * Marks a preview tab. Lens draws the labels of preview tabs in italics
+   * until the user pins the tab.
+   */
+  ephemeral?: boolean;
+  onClose?: (event: React.MouseEvent<HTMLElement>) => void;
 }
 
 export class Tab<D> extends React.PureComponent<TabProps<D>> {
@@ -123,12 +129,13 @@ export class Tab<D> extends React.PureComponent<TabProps<D>> {
   }
 
   render() {
-    const { active, disabled, icon, label, value, ...elemProps } = this.props;
+    const { active, disabled, icon, label, value, ephemeral, onClose, ...elemProps } = this.props;
     let { className } = this.props;
 
     className = cssNames("Tab flex gap-2 items-center", className, {
       active: this.isActive,
       disabled,
+      ephemeral,
     });
 
     return (
@@ -140,10 +147,31 @@ export class Tab<D> extends React.PureComponent<TabProps<D>> {
         onFocus={this.onFocus}
         onKeyDown={this.onKeyDown}
         role="tab"
+        aria-selected={this.isActive}
         ref={this.ref}
       >
         {typeof icon === "string" ? <Icon small material={icon} /> : icon}
         <div className="label">{label}</div>
+        {onClose && (
+          <button
+            className="close"
+            type="button"
+            tabIndex={0}
+            aria-label="Close tab"
+            onClick={(event) => {
+              event.stopPropagation();
+              onClose(event);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.stopPropagation();
+                onClose(event as unknown as React.MouseEvent<HTMLElement>);
+              }
+            }}
+          >
+            <Icon material="close" size={16} />
+          </button>
+        )}
       </div>
     );
   }

@@ -37,7 +37,8 @@ lifecycle, namespace listing, the pod table, cancellable pod log streaming, the 
 pod manifest view, and the pod details panel are implemented. Phase 2 has started: the Freelens
 renderer is vendored at `v2.1.0`, builds for the webview, and boots its root frame through the
 Tauri IPC bridge. Kubeconfig contexts populate the catalog, the navigator lists them under
-"Local Kubeconfigs" with the active cluster expanded, connect/disconnect is driven by Rust,
+"Local Kubeconfigs" with the active cluster expanded, pages open as preview/pinned tabs,
+connect/disconnect is driven by Rust,
 cluster frames render same-origin, and their Kubernetes API traffic (requests and watches) is
 proxied through Rust, which also discovers resources and reviews permissions for them. Terminal
 tabs run through a Rust PTY bridge: local and cluster shells plus pod `exec`/`attach`; node
