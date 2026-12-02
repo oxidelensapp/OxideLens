@@ -43,6 +43,7 @@ read-only manifest, with no Electron and no Node process at runtime.
 - [x] Proxy cluster frame Kubernetes API requests through Rust, including watches
 - [x] Cluster accessibility: API discovery and permission reviews in Rust
 - [x] Brand fonts: Inter for the interface, JetBrains Mono for code and logs
+- [x] Readable interface scale: larger type steps, intact table headers, no infinite metrics spinners
 - [ ] Cover the remaining main-process channels (extensions, remaining persistence)
 - [ ] Theme, layout, navigation, and keyboard parity checks
 - [ ] Remove the interim shell once parity is verified

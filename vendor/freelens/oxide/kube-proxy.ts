@@ -61,6 +61,10 @@ async function kubeFetch(
     return helmResponse(helm);
   }
 
+  if (isMetricsRoute(input, method)) {
+    return metricsResponse();
+  }
+
   const request = describeRequest(input, init);
 
   if (request === undefined) {
@@ -298,6 +302,47 @@ function describeHelmRoute(input: RequestInfo | URL, method: string): HelmRoute 
     name,
     all: all === "true" || all === "1",
   };
+}
+
+/**
+ * Recognizes the metrics route the renderer polls through its `apiBase`
+ * client: `POST /api/metrics`. Freelens answers it from the main process,
+ * which reads the cluster's Prometheus configuration; without one it replies
+ * with an empty result set so the views render their "metrics are not
+ * available" state.
+ */
+function isMetricsRoute(input: RequestInfo | URL, method: string): boolean {
+  if (method !== "POST") {
+    return false;
+  }
+
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url;
+
+  try {
+    return new URL(url, location.href).pathname === "/api/metrics";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Answers a metrics request with no data.
+ *
+ * OxideLens has no Prometheus integration yet, and the renderer does not treat
+ * a failed metrics request as "no metrics": its async computed stays pending
+ * forever, which leaves the cluster overview and the pod drawer spinning. The
+ * webview answers an unknown `/api` path with a plain 501 page, so the request
+ * has to be handled here. An empty response, shaped like the one Freelens
+ * returns for a cluster without Prometheus, turns the spinners into the
+ * renderer's own "metrics are not available" placeholders.
+ */
+function metricsResponse(): Response {
+  return mainApiResponse(200, { response: {} });
 }
 
 async function helmResponse(route: HelmRoute): Promise<Response> {

@@ -79,7 +79,16 @@ JetBrains Mono faces bundled in `oxide/fonts/` and points `--font-main` and `--f
 at them; the declarations sit under `html:root`, because upstream declares the same variables in
 `app.scss`, which loads later, and a more specific selector wins without `!important`. The
 terminal keeps its own preference (`--font-terminal` via the user store), and the editor font is
-a preference as well, so neither is forced.
+a preference as well, so neither is forced. The shell seeds both with JetBrains Mono at 13px and
+migrates the upstream default (Roboto Mono at 12px) once, because Roboto Mono is not part of the
+brand font set and would otherwise fall back to whatever monospace the system picks.
+
+The interface scale is a separate overlay, `oxide/typography.scss`. It moves each of upstream's
+three type steps up by one pixel (15px body, 13px secondary, 17px headings) and gives table
+columns a minimum width taken from their column class. Upstream sizes columns by a flex share of
+the window, so a narrow window squeezes them below the width of their own header and the labels
+are clipped mid-word; the class carries the minimum to the header and the rows alike, which keeps
+the two aligned, and columns resize from the header as before.
 
 Build the renderer with `scripts/build-oxide-renderer.sh` (Node 24, pinned pnpm). The default
 Tauri configuration keeps the interim shell; `apps/desktop/src-tauri/tauri.oxide.conf.json`
@@ -159,6 +168,13 @@ by the fetch shim with `freelens_helm_release_history` and `freelens_helm_releas
 history reads the superseded revisions too, while every other view shows the latest one. Chart
 repositories and the write actions (install, upgrade, rollback, delete) still need a helm
 binary and are not implemented.
+
+Prometheus metrics are not implemented either, and the renderer asks for them through
+`POST /api/metrics` as main-process routes. The shim answers that request with an empty result
+set, which is exactly what Freelens returns for a cluster without a Prometheus configuration.
+A failing request would not be harmless: the renderer's async computed stays pending when the
+metrics request rejects, so the cluster overview and the pod details drawer would spin forever.
+The empty answer lets them render their own "metrics are not available" panels instead.
 
 ## 3. State and concurrency
 

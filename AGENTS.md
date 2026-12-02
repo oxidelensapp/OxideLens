@@ -125,7 +125,10 @@ desktop -> oxidelens-app -> oxidelens-core
 - Accessibility and keyboard behaviour are part of parity, not polish.
 - Brand fonts: Inter for the interface, JetBrains Mono for code and logs. Both are bundled in
   `vendor/freelens/oxide/fonts` and applied by `oxide/fonts.scss`; the terminal and editor fonts
-  remain user preferences.
+  remain user preferences, seeded with JetBrains Mono at 13px by the shell.
+- Interface scale: `vendor/freelens/oxide/typography.scss` moves upstream's three type steps up a
+  pixel (15/13/17) and gives table columns a minimum width per column class, so headers are not
+  clipped mid-word on a narrow window. Adjust the scale there, not in vendored upstream files.
 
 ## 7. Extensions (deferred)
 

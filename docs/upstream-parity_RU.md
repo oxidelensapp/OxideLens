@@ -56,7 +56,7 @@
 | Функция | Область апстрима | Статус |
 | --- | --- | --- |
 | Helm-релизы и чарты | `core/features/helm-releases`, `helm-charts` | ~ (релизы: список, детали, значения, история; чарты и операции записи — нет) |
-| Метрики (Prometheus) и дашборды | `metrics`, `core/features/metrics` | — |
+| Метрики (Prometheus) и дашборды | `metrics`, `core/features/metrics` | ~ (экраны показывают штатное «метрики недоступны»; клиента Prometheus пока нет) |
 | Каталог (шаблоны/приложения) | `catalog` | — |
 | Логи в файл / debug-контейнеры | `population-of-logs-to-a-file`, `debug-containers` | — |
 | Shell sync и standalone terminal | `shell-sync`, `standalone-terminal` | ~ (шеллы работают; sync/resume — нет) |
