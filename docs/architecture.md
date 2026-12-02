@@ -97,9 +97,11 @@ needs the tokens where the renderer reads them, and an overlay could only fight 
 properties the renderer sets on `:root`. The parts a colour token cannot express live in
 `oxide/lens-parity.scss` carries the 2026.11 chrome metrics: a 49px top bar with the arrows at
 x=80, a 64px hotbar of 47x48 slots, a 391px navigator whose header is 36px and whose cluster
-switcher is a 45px row, 24px tree rows, 36px view tabs, a 44px list toolbar, a 47px table header
+switcher is a 45px row, 26px navigator rows, 36px view tabs, a 44px list toolbar, a 47px table header
 and a 21px status bar. The 36px data rows come from the table's `rowPadding` default (9.5). The
-status bar shows the connected cluster and its server version from the catalog entity's
+hotbar starts empty on a new profile: the fork's Welcome and Catalog shortcuts are not seeded,
+and they are removed from existing stores. The status bar shows the connected cluster and its
+server version from the catalog entity's
 `metadata.kubeVersion`; the shell fills that on connection. Lens' licence, upgrade and account
 items are intentionally absent: they are commercial chrome, not part of the interface to copy.
 

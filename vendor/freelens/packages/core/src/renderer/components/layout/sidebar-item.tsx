@@ -9,6 +9,7 @@ import { Icon } from "@freelensapp/icon";
 import { NavLink } from "@freelensapp/routing";
 import { withInjectables } from "@ogre-tools/injectable-react";
 import { observer } from "mobx-react";
+import { IndentLines } from "./indent-lines";
 import styles from "./sidebar-items.module.scss";
 import sidebarStorageInjectable from "./sidebar-storage/sidebar-storage.injectable";
 
@@ -25,13 +26,17 @@ export interface SidebarItemProps {
   item: SidebarItemDeclaration;
   /**
    * Depth in the navigator tree. Lens indents the arrow column by 8px per
-   * level and keeps the same 24px row height at every depth.
+   * level and keeps the same row height at every depth.
    */
   level?: number;
+  /** Column of the cluster whose branch this page belongs to. */
+  clusterLevel?: number;
+  /** Colour of that cluster, used for its guide line. */
+  clusterColor?: string;
 }
 
 const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies) => {
-  const { item, level = 0, sidebarStorage } = props;
+  const { item, level = 0, clusterLevel = -1, clusterColor, sidebarStorage } = props;
   const id = item.id;
   const expanded = sidebarStorage.get().expanded[id] ?? false;
   const isExpandable = item.children.length > 0 && item.children.some(isShownInSidebarTree);
@@ -54,7 +59,13 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
     return (
       <div className={styles.subMenu}>
         {item.children.map((child) => (
-          <SidebarItem key={child.id} item={child} level={level + 1} />
+          <SidebarItem
+            key={child.id}
+            item={child}
+            level={level + 1}
+            clusterLevel={clusterLevel}
+            clusterColor={clusterColor}
+          />
         ))}
       </div>
     );
@@ -93,6 +104,7 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
         }}
         data-testid={`link-for-${id}`}
       >
+        <IndentLines level={level} clusterLevel={clusterLevel} clusterColor={clusterColor} />
         <span className={styles.expandSlot}>
           {isExpandable && (
             <Icon

@@ -22,6 +22,7 @@ import { lensClusterColor } from "../avatar/lens-cluster-color";
 import { HotbarToggleMenuItem } from "../catalog/hotbar-toggle-menu-item";
 import favoritesSidebarItemInjectable from "../favorites/sidebar-item.injectable";
 import { Menu, MenuItem } from "../menu";
+import { IndentLines } from "./indent-lines";
 import { SidebarItem } from "./sidebar-item";
 import sidebarStorageInjectable from "./sidebar-storage/sidebar-storage.injectable";
 import {
@@ -217,6 +218,7 @@ const ClusterNode = observer(
           }}
           data-testid={`navigator-cluster-${cluster.getId()}`}
         >
+          <IndentLines level={level} clusterLevel={level} />
           <span className={styles.expandSlot}>
             {scoped ? (
               <button
@@ -261,7 +263,13 @@ const ClusterNode = observer(
         {hasChildren && expanded && (
           <div className={styles.subMenu}>
             {items.map((item) => (
-              <SidebarItem key={item.id} item={item} level={level + 1} />
+              <SidebarItem
+                key={item.id}
+                item={item}
+                level={level + 1}
+                clusterLevel={level}
+                clusterColor={clusterColor}
+              />
             ))}
           </div>
         )}
@@ -335,6 +343,7 @@ const LocalNode = ({ expanded, level, scoped, onToggle, onDrill, onBack }: Local
       }}
       data-testid="navigator-local-kubeconfigs"
     >
+      <IndentLines level={level} clusterLevel={-1} />
       <span className={styles.expandSlot}>
         {scoped ? (
           <button
@@ -420,6 +429,7 @@ const SectionNode = ({ scoped, onOpen, onBack }: SectionNodeProps) => (
       }}
       data-testid="navigator-cluster-section"
     >
+      <IndentLines level={0} clusterLevel={-1} />
       <span className={styles.expandSlot}>
         {scoped && (
           <button

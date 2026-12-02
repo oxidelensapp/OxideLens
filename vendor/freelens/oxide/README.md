@@ -14,7 +14,7 @@ integration. This directory supplies the browser-side substitutions:
   sidebar gutter so labels do not rewrap when the nav starts scrolling.
 - `lens-parity.scss` — the parts of Lens' look that a colour token cannot carry: the 49px top
   bar, 64px hotbar, 391px navigator, 36px view tabs and 21px status bar; the grey pill on the
-  current item; the 24px tree rows; the cluster dropdown and Navigator header; table, header and
+  current item; the 26px navigator rows; the cluster dropdown and Navigator header; table, header and
   toolbar metrics; and the browser-tab shape of the view tabs.
 - `context-menu.ts` — suppresses the platform context menu outside editable fields. Electron
   showed none unless the renderer asked for one, so in WebKit the native menu used to cover the
@@ -140,9 +140,13 @@ reach:
   the default cluster icon itself: Lens' Kubernetes wheel filled with that colour, with no
   background circle, in the navigator and on the page tab.
 - `packages/core/src/renderer/components/layout/sidebar-item.tsx` and
-  `sidebar-items.module.scss` — rows are 24px high, the expand arrow sits before the icon, icons
-  are 16px and each level indents by 8px, which is Lens' tree geometry. The favorites pin is gone
+  `sidebar-items.module.scss` — rows are 26px high, the expand arrow sits before the icon, icons
+  are 16px and each level indents by 8px, which is Lens' tree geometry. The guide line of the
+  column that belongs to the open cluster takes that cluster's colour. The favorites pin is gone
   with the favorites group, which Lens does not have.
+- `packages/core/src/features/hotbar/storage/common/storage.injectable.ts` — a new profile starts
+  with every hotbar cell empty, and the fork's Welcome and Catalog shortcuts are removed from
+  existing stores.
 - `packages/core/src/renderer/components/cluster/cluster-overview-sidebar-item.injectable.tsx` —
   the page is titled "Overview" and uses the dashboard icon, as Lens names it.
 - `packages/core/src/renderer/components/{config,network,events}/*-sidebar-item.injectable.tsx` —

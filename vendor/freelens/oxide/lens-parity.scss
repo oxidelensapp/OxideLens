@@ -362,12 +362,12 @@ html [class*="mainLayout"] > [class*="sidebar"] {
   border-right: 1px solid var(--borderColor);
 }
 
-/* Lens' tree rows are 24px high, not the fork's 33px menu rows. */
+/* Navigator rows: Lens' 14/21 text with a little more vertical air. */
 html [class*="navItem"] {
-  height: 24px;
-  min-height: 24px;
-  padding-top: 1px;
-  padding-bottom: 1px;
+  height: 26px;
+  min-height: 26px;
+  padding-top: 2px;
+  padding-bottom: 2px;
   font-size: 14px;
   line-height: 21px;
 }

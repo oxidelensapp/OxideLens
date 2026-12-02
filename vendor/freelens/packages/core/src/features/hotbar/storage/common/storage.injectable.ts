@@ -7,8 +7,6 @@
 import { iter } from "@freelensapp/utilities";
 import { getInjectable } from "@ogre-tools/injectable";
 import { action, compareStructural } from "mobx";
-import catalogCatalogEntityInjectable from "../../../../common/catalog-entities/general-catalog-entities/implementations/catalog-catalog-entity.injectable";
-import welcomeCatalogEntityInjectable from "../../../../common/catalog-entities/general-catalog-entities/implementations/welcome-catalog-entity.injectable";
 import storeMigrationVersionInjectable from "../../../../common/vars/store-migration-version.injectable";
 import createPersistentStorageInjectable from "../../../persistent-storage/common/create.injectable";
 import persistentStorageMigrationsInjectable from "../../../persistent-storage/common/migrations.injectable";
@@ -30,8 +28,6 @@ const hotbarsPersistentStorageInjectable = getInjectable({
   instantiate: (di) => {
     const state = di.inject(hotbarsStateInjectable);
     const createPersistentStorage = di.inject(createPersistentStorageInjectable);
-    const catalogCatalogEntity = di.inject(catalogCatalogEntityInjectable);
-    const welcomeCatalogEntity = di.inject(welcomeCatalogEntityInjectable);
     const activeHotbarId = di.inject(activeHotbarIdInjectable);
     const createHotbar = di.inject(createHotbarInjectable);
 
@@ -48,26 +44,22 @@ const hotbarsPersistentStorageInjectable = getInjectable({
           const hotbar = createHotbar({
             name: "Default",
           });
-          hotbar.items[0] = {
-            entity: {
-              uid: welcomeCatalogEntity.metadata.uid,
-              name: welcomeCatalogEntity.metadata.name,
-              source: welcomeCatalogEntity.metadata.source,
-            },
-          };
-          hotbar.items[1] = {
-            entity: {
-              uid: catalogCatalogEntity.metadata.uid,
-              name: catalogCatalogEntity.metadata.name,
-              source: catalogCatalogEntity.metadata.source,
-            },
-          };
+
           state.replace([[hotbar.id, hotbar]]);
         } else {
           state.replace(data.hotbars.map((hotbar) => [hotbar.id, createHotbar(hotbar)]));
         }
 
         for (const hotbar of state.values()) {
+          // The welcome and catalog pages were the fork's starting shortcuts.
+          // Lens starts with an empty hotbar, and the pages stay reachable
+          // through navigation, so drop the leftovers from existing profiles.
+          for (const uid of ["welcome-page-entity", "catalog-entity"]) {
+            while (hotbar.hasEntity(uid)) {
+              hotbar.removeEntity(uid);
+            }
+          }
+
           ensureExactHotbarItemLength(hotbar);
         }
 
