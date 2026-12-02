@@ -15,6 +15,7 @@ mod port_forward;
 mod renderer_bridge;
 mod state;
 mod terminal;
+mod user_store;
 
 use std::sync::Arc;
 
@@ -26,6 +27,7 @@ pub use state::AppState;
 /// Starts the Tauri application and blocks until the last window closes.
 pub fn run() {
     init_tracing();
+    user_store::apply_brand_defaults_in_user_dir();
 
     let loader = Arc::new(KubeconfigDiscovery::from_env());
     let connector = Arc::new(KubeClusterConnector::from_env());

@@ -6,7 +6,12 @@ integration. This directory supplies the browser-side substitutions:
 - `index.html`, `index.ts` — Tauri entry point; imports the upstream renderer.
 - `fonts.scss`, `fonts/` — Inter (interface) and JetBrains Mono (code, logs) as WOFF2, with their
   OFL licences; overrides `--font-main` and `--font-monospace` under `html:root` so the override
-  beats upstream's later `:root` block. The terminal and editor fonts stay user preferences.
+  beats upstream's later `:root` block. The terminal and editor fonts stay user preferences; the
+  shell seeds them with JetBrains Mono at 13px (`apps/desktop/src-tauri/src/user_store.rs`).
+- `typography.scss` — the interface scale: one pixel more on each of upstream's three font steps,
+  a minimum width per table column class so headers are not clipped mid-word, a single-line
+  cluster name, and a steady sidebar gutter so labels do not rewrap when the nav starts
+  scrolling.
 - `polyfills.ts` — `process`, `Buffer`, `global`, `setImmediate`, and
   `requestIdleCallback` globals; WebKit lacks the idle callback the renderer's
   render-delay component calls, and the catalog crashes without it.
@@ -34,7 +39,10 @@ integration. This directory supplies the browser-side substitutions:
   `freelens_port_forward_*` commands, which own the `kubectl port-forward`
   process, and its Helm `/api/v2/releases/<namespace>/<name>/{history,values}`
   routes with `freelens_helm_release_history` and `freelens_helm_release_values`,
-  which read the release objects helm stores in the cluster.
+  which read the release objects helm stores in the cluster. The metrics route
+  (`POST /api/metrics`) is answered with an empty result set, which is what
+  Freelens returns for a cluster without Prometheus; the views then show their
+  own "metrics are not available" state instead of waiting forever.
 - `tcp-port-used-shim.ts` — the renderer probes a local port after stopping a
   forward. Rust stops the process before the request resolves, and `net` has
   no browser equivalent, so the probe resolves immediately.

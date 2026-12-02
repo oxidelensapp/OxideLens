@@ -1,0 +1,176 @@
+/**
+ * OxideLens interface scale.
+ *
+ * Upstream sizes everything from an 8px unit: 14px for body text and 12px for
+ * secondary text. That reads small on a 1x display, where the interface is not
+ * sharpened by a HiDPI backing store, so OxideLens moves the three typographic
+ * steps up by one pixel. Layout paddings keep using the 8px unit, so rows and
+ * panels keep their proportions while the text becomes easier to read.
+ *
+ * `html:root` rather than `:root` for the same reason as `fonts.scss`: the
+ * upstream `app.scss` declares these tokens with an equal-specificity selector
+ * and is loaded later, so a more specific selector is needed to win without
+ * `!important`.
+ */
+
+html:root {
+  --font-size: 15px;
+  --font-size-small: 13px;
+  --font-size-big: 17px;
+}
+
+/*
+ * Column headers must never be cut in the middle of a word.
+ *
+ * The table gives every column a fraction of its width through `flex-grow`, so
+ * on a narrow window the columns shrink below the width of their own headers
+ * and the labels are clipped ("Memor", "Controlle"). Rows and headers size
+ * their cells independently, so the minimum has to come from the column class,
+ * which `copyClassNameFromHeadCells` puts on both, otherwise the two would
+ * drift apart. When the minimums together exceed the window the table scrolls
+ * sideways instead of destroying the text.
+ */
+.Table.Table .TableCell.name {
+  min-width: 180px;
+}
+
+.Table.Table .TableCell.namespace {
+  min-width: 101px;
+}
+
+.Table.Table .TableCell.containers {
+  min-width: 94px;
+}
+
+.Table.Table .TableCell.ports {
+  min-width: 56px;
+}
+
+.Table.Table .TableCell.cpu {
+  min-width: 50px;
+}
+
+.Table.Table .TableCell.memory {
+  min-width: 75px;
+}
+
+.Table.Table .TableCell.restarts {
+  min-width: 75px;
+}
+
+.Table.Table .TableCell.owners {
+  min-width: 112px;
+}
+
+.Table.Table .TableCell.age {
+  min-width: 56px;
+}
+
+.Table.Table .TableCell.status {
+  min-width: 72px;
+}
+
+.Table.Table .TableCell.ip {
+  min-width: 108px;
+}
+
+.Table.Table .TableCell.node {
+  min-width: 120px;
+}
+
+.Table.Table .TableCell.qos {
+  min-width: 84px;
+}
+
+/*
+ * The warning column holds a single 21px icon but reserves 80px in upstream's
+ * pods layout. At the default window width that space is taken from the name
+ * and namespace columns, so it shrinks to the icon plus its padding.
+ */
+.Table.Table .TableHead .TableCell.warning-header,
+.Table.Table .TableRow .TableCell.warning-header {
+  flex: 0 0 44px;
+}
+
+/*
+ * Upstream clamps the cluster name to three lines, which breaks a long context
+ * name at its hyphen and pushes the rest of the sidebar down. One line with an
+ * ellipsis keeps the header aligned with the avatar; the tooltip on the name
+ * still shows the full context.
+ */
+html [class*="clusterName"] {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  word-break: normal;
+  -webkit-line-clamp: unset;
+}
+
+/*
+ * Nodes show a usage bar plus "used / capacity" in the CPU, memory and disk
+ * columns, and those cells are right-aligned, so when a column is narrower
+ * than its text the value loses its first characters ("i / 740.0Mi"). The
+ * minimums follow the content of the columns rather than their short headers.
+ */
+.Nodes .TableHead .TableCell.cpu,
+.Nodes .TableRow .TableCell.cpu {
+  min-width: 72px;
+}
+
+.Nodes .TableHead .TableCell.memory,
+.Nodes .TableRow .TableCell.memory {
+  min-width: 112px;
+}
+
+.Nodes .TableHead .TableCell.disk,
+.Nodes .TableRow .TableCell.disk {
+  min-width: 64px;
+}
+
+/*
+ * Deployment counters are single digits under long headers ("Desired",
+ * "Updated", "Available"), so the header, not the value, sets the width.
+ */
+.Table.Table .TableCell.replicas {
+  min-width: 76px;
+}
+
+.Table.Table .TableCell.ready {
+  min-width: 61px;
+}
+
+.Table.Table .TableCell.desired {
+  min-width: 71px;
+}
+
+.Table.Table .TableCell.updated {
+  min-width: 77px;
+}
+
+.Table.Table .TableCell.available {
+  min-width: 80px;
+}
+
+/*
+ * The sidebar scrolls once its submenus expand, and a classic 16px scrollbar
+ * shrinks the item width, which rewraps every label that sits near the limit
+ * ("Access Control" moves between one and two lines as the menu grows, so the
+ * whole menu jumps while it is being used). A stable, thin gutter keeps the
+ * width unchanged whether the scrollbar is visible or not.
+ */
+html [class*="sidebarNav"] {
+  scrollbar-gutter: stable;
+}
+
+html [class*="sidebarNav"]::-webkit-scrollbar {
+  width: 6px;
+}
+
+html [class*="sidebarNav"]::-webkit-scrollbar-thumb {
+  border: none;
+  border-radius: 3px;
+  background: var(--scrollBarColor);
+}

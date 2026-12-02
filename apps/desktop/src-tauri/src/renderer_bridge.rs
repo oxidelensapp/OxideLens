@@ -699,7 +699,7 @@ fn apply_window_action(window: &Window, action: Option<&str>) {
     }
 }
 
-fn user_data_dir() -> PathBuf {
+pub(crate) fn user_data_dir() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_else(|_| "/".to_string());
 
     PathBuf::from(home)
