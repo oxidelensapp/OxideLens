@@ -90,6 +90,8 @@ reach:
   from the certificate channel is checked with `Array.isArray` before it is stored. The channel
   crosses IPC, and a reply that is not a list used to fail the whole cluster frame while a
   secret's details were open.
+- `packages/core/src/renderer/components/config-secrets/secrets.tsx` — adds the Labels column
+  (badges, as Lens 2026.11 shows it) to the Secrets table.
 - `packages/core/src/renderer/components/config-secrets/secret-details.tsx` — renders the
   `SecretDockerConfig` section between the data and the certificates. The section itself lives in
   `packages/core/src/features/secret-docker-config`; it parses the `.dockerconfigjson` and
