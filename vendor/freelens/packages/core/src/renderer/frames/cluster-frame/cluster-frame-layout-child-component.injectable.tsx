@@ -13,6 +13,7 @@ import { observer } from "mobx-react";
 import React from "react";
 import { Dock } from "../../components/dock";
 import { MainLayout } from "../../components/layout/main-layout";
+import { PageTabs } from "../../components/layout/page-tabs";
 import { Sidebar } from "../../components/layout/sidebar";
 import currentPathInjectable from "../../routes/current-path.injectable";
 import currentRouteComponentInjectable from "../../routes/current-route-component.injectable";
@@ -35,18 +36,24 @@ const NonInjectedClusterFrameLayout = observer((props: Dependencies) => {
   // The path keys the crash of the page, so that another page, or the same page for another path, renders again.
   return (
     <MainLayout sidebar={<Sidebar />} footer={<Dock />} resetKey={current}>
-      {Component ? (
-        <Component />
-      ) : // NOTE: this check is to prevent an infinite loop
-      starting !== current ? (
-        <Redirect to={starting} />
-      ) : (
-        <div className={styles.centering}>
-          <div className="error">
-            An error has occurred. No route can be found matching the current route, which is also the starting route.
-          </div>
+      <div className={styles.content}>
+        <PageTabs />
+        <div className={styles.page}>
+          {Component ? (
+            <Component />
+          ) : // NOTE: this check is to prevent an infinite loop
+          starting !== current ? (
+            <Redirect to={starting} />
+          ) : (
+            <div className={styles.centering}>
+              <div className="error">
+                An error has occurred. No route can be found matching the current route, which is also the starting
+                route.
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </MainLayout>
   );
 });

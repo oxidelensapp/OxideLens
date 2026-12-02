@@ -92,6 +92,19 @@ reach:
   secret's details were open.
 - `packages/core/src/renderer/components/config-secrets/secrets.tsx` — adds the Labels column
   (badges, as Lens 2026.11 shows it) to the Secrets table.
+- `packages/core/src/renderer/components/layout/page-tabs.tsx` — the page tabs above the
+  content. A page opens in a single preview tab (italic) that is replaced by the next page;
+  double-clicking a tab pins it, pinned tabs stay, and closing the last tab returns to the
+  catalog, as Lens does. The strip renders per cluster frame, so each open cluster keeps its
+  own tabs for the session.
+- `packages/core/src/renderer/components/tabs/tabs.tsx` — `Tab` gained the optional `ephemeral`
+  flag and the close button the page tabs use.
+- `packages/core/src/renderer/components/layout/siblings-in-tab-layout.tsx` — no longer renders
+  the fork's section tabs (Config Maps / Secrets / …); Lens has one page tab per open page, and
+  the page title lives in the tab.
+- `packages/core/src/renderer/frames/cluster-frame/cluster-frame-layout-child-component.injectable.tsx`
+  and `cluster-frame.module.css` — put the page tab strip above the routed page and give the
+  page the remaining height.
 - `packages/core/src/renderer/components/config-secrets/secret-details.tsx` — renders the
   `SecretDockerConfig` section between the data and the certificates. The section itself lives in
   `packages/core/src/features/secret-docker-config`; it parses the `.dockerconfigjson` and
@@ -116,6 +129,9 @@ reach:
   colour of Lens. Lens seeds randomColor with the catalog entity id and asks for the dark
   luminosity; this local port of the deterministic part gives the same colour, and it is why the
   context icon matches Lens' rather than the fork's contrast-safe hash.
+- `packages/core/src/renderer/components/avatar/cluster-icon.tsx` — the default cluster icon
+  itself: the white Kubernetes wheel on a circle of that colour, as Lens draws it in the
+  navigator and on the page tab.
 - `packages/core/src/renderer/components/layout/sidebar-item.tsx` and
   `sidebar-items.module.scss` — rows are 24px high, the expand arrow sits before the icon, icons
   are 16px and each level indents by 8px, which is Lens' tree geometry. The favorites pin is gone

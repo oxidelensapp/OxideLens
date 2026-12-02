@@ -36,6 +36,8 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
   const expanded = sidebarStorage.get().expanded[id] ?? false;
   const isExpandable = item.children.length > 0 && item.children.some(isShownInSidebarTree);
   const isActive = item.isActive.get();
+  // Lens highlights the open page, not the group that contains it.
+  const isRowActive = isActive && !isExpandable;
 
   const toggleExpand = () => {
     sidebarStorage.merge((draft) => {
@@ -67,7 +69,7 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
       className={styles.SidebarItem}
       role="treeitem"
       aria-level={level}
-      aria-selected={isActive}
+      aria-selected={isRowActive}
       aria-expanded={isExpandable ? expanded : undefined}
       data-testid={id}
       data-is-active-test={isActive}
@@ -76,7 +78,7 @@ const NonInjectedSidebarItem = observer((props: SidebarItemProps & Dependencies)
     >
       <NavLink
         to={""}
-        isActive={() => isActive}
+        isActive={() => isRowActive}
         className={styles.navItem}
         style={{ paddingLeft: `${2 + level * 8}px` }}
         onClick={(event) => {
