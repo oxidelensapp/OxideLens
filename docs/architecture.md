@@ -132,7 +132,10 @@ does not provide, and the catalog crashes without it. The shell also mirrors ren
 entries into `tracing`, so a frame that fails to boot is visible in the shell's log instead of
 only in the renderer's log file. The top bar declares `-webkit-app-region: drag`, an Electron
 feature WebKit ignores, so a shim starts the native Tauri window drag on mousedown over the bar
-and leaves links, buttons, form fields, and upstream's `no-drag` elements alone.
+and leaves links, buttons, form fields, and upstream's `no-drag` elements alone. WebKit also
+opens its own context menu on right-click, which Electron did only when the renderer asked for
+it; an early `contextmenu` guard prevents that menu outside editable fields, so the hotbar's
+"Remove from Hotbar" and the table and terminal menus are not covered by the platform one.
 
 Kubernetes API traffic from a cluster frame is proxied by Rust. The renderer shim replaces
 `globalThis.fetch` and turns any request under `/api-kube/` into one of three commands:
