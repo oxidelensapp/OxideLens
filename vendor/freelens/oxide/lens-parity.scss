@@ -1,0 +1,174 @@
+/**
+ * Lens parity for the vendored renderer.
+ *
+ * The renderer is Freelens, a fork of Lens, so most of the layout is already
+ * Lens'. What drifted is the chrome the fork restyled and the parts Lens has
+ * reworked since: the accent colour, how the current sidebar item is marked,
+ * the table borders and row height, and the cluster selector at the top of the
+ * sidebar. The colours come from the theme tokens (which `freelens.theme.yaml`
+ * fills with the Lens palette); this file carries the structural differences
+ * that a colour token cannot express.
+ *
+ * Selectors use the hashed CSS-module class names of the vendored renderer
+ * (`[class*="navItem"]`), because those modules are not global.
+ */
+
+/*
+ * Lens marks the current page with a grey pill that turns slightly darker on
+ * hover, and keeps the accent colour for text such as links and the primary
+ * button. Upstream paints the whole item with the accent and white text, which
+ * on a light theme reads as a large blue block the design does not have.
+ */
+html [class*="navItem"].active,
+html [class*="navItem"]:hover {
+  background: var(--navSelectedBackground) !important;
+  color: var(--navHoverColor) !important;
+}
+
+/* The submenu's accent rail belongs to the fork's look, not Lens'. */
+html [class*="subMenu"] {
+  border-left-color: transparent !important;
+}
+
+/*
+ * Only the page itself is marked in Lens; the section that owns it keeps its
+ * own background while a child is open. The section is the item that has a
+ * submenu below it.
+ */
+html [class*="SidebarItem"]:has(> [class*="subMenu"]) > [class*="navItem"] {
+  background: transparent !important;
+  color: var(--textColorPrimary) !important;
+}
+
+/*
+ * Lens draws one line between rows and between the header cells, and gives the
+ * header a little more room than a data row.
+ */
+html .TableRow {
+  border-bottom: 1px solid var(--borderFaintColor);
+}
+
+html .TableHead {
+  border-bottom: 1px solid var(--borderFaintColor);
+}
+
+html .TableHead .TableCell + .TableCell {
+  border-left: 1px solid var(--borderFaintColor);
+}
+
+html .Table .TableCell {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+html .TableHead .TableCell {
+  padding-top: 13px;
+  padding-bottom: 13px;
+  font-weight: 400;
+}
+
+/*
+ * The cluster selector at the top of the sidebar is a bordered dropdown in
+ * Lens, not an avatar next to a label.
+ */
+html [class*="SidebarCluster"] {
+  min-height: 32px;
+  margin: 8px 10px;
+  padding: 2px 8px;
+  border: 1px solid var(--inputControlBorder);
+  border-radius: 6px;
+  background: var(--inputControlBackground);
+}
+
+html [class*="SidebarCluster"] [class*="avatar"] {
+  display: none;
+}
+
+html [class*="SidebarCluster"] [class*="clusterName"] {
+  font-weight: 400;
+  color: var(--textColorPrimary);
+}
+
+/* Lens' top bar is a little taller than the fork's. */
+html:root {
+  --main-layout-header: 50px;
+  --status-bar-height: 22px;
+}
+
+/*
+ * Lens renders the open view as a tab that looks like a browser tab: a white
+ * sheet with rounded top corners on the grey strip. The fork keeps the older
+ * underlined labels, which is the one place the two designs look least alike.
+ */
+html [class*="TabLayout"] > .Tabs {
+  height: 38px;
+  padding: 0 10px;
+  align-items: flex-end;
+
+  > :first-child {
+    margin-left: 0;
+  }
+
+  > :last-child {
+    margin-right: 0;
+  }
+}
+
+html .Tab {
+  padding: 6px 16px;
+  border: 1px solid transparent;
+  border-radius: 6px 6px 0 0;
+  color: var(--textColorPrimary);
+}
+
+html .Tab:not(.disabled):hover {
+  color: var(--textColorAccent);
+}
+
+html .Tab:not(.disabled).active {
+  background: var(--contentColor);
+  border-color: var(--borderFaintColor);
+  border-bottom-color: transparent;
+  color: var(--textColorAccent);
+}
+
+/* The underline belongs to the older tab style. */
+html .Tab:not(.disabled):hover::after,
+html .Tab:not(.disabled).active::after {
+  display: none;
+}
+
+/* Resource names and namespaces are underlined links in Lens' tables. */
+html .TableCell.name a,
+html .TableCell.namespace a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/*
+ * Lens' list toolbar has no page title (the tab carries it): the namespace
+ * filter and the search come first, the item count sits at the end.
+ */
+html .ItemListLayout > .header .title {
+  display: none;
+}
+
+html .ItemListLayout > .header .info-panel {
+  order: 10;
+  flex: 0 0 auto;
+  margin-left: auto;
+  text-align: right;
+}
+
+/* The sidebar's own header, above the cluster selector. */
+html [data-testid="cluster-sidebar"]::before {
+  content: "Navigator";
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--borderFaintColor);
+  color: var(--textColorTertiary);
+  font-size: var(--font-size);
+}

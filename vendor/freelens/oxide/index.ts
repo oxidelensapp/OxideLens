@@ -1,5 +1,6 @@
 import "./fonts.scss";
 import "./typography.scss";
+import "./lens-parity.scss";
 import "./polyfills";
 // Installed before the renderer starts so its first Kubernetes request already
 // goes through Rust instead of the network.

@@ -71,6 +71,27 @@ pub fn run() {
             port_forward::freelens_port_forward_get,
             port_forward::freelens_port_forward_stop
         ])
+        .on_window_event(|window, event| {
+            use tauri::Manager;
+
+            // The renderer keeps the system appearance in a MobX box and only
+            // learns about a change from this message.
+            if let tauri::WindowEvent::ThemeChanged(theme) = event {
+                let name = match theme {
+                    tauri::Theme::Light => "light",
+                    tauri::Theme::Dark => "dark",
+                    _ => return,
+                };
+
+                if let Err(error) = renderer_bridge::emit_renderer_event(
+                    window.app_handle(),
+                    "system-theme-type-update",
+                    vec![serde_json::json!(name)],
+                ) {
+                    tracing::warn!(?error, "failed to broadcast the system theme change");
+                }
+            }
+        })
         .build(context)
     {
         Ok(app) => app,

@@ -83,12 +83,24 @@ a preference as well, so neither is forced. The shell seeds both with JetBrains 
 migrates the upstream default (Roboto Mono at 12px) once, because Roboto Mono is not part of the
 brand font set and would otherwise fall back to whatever monospace the system picks.
 
-The interface scale is a separate overlay, `oxide/typography.scss`. It moves each of upstream's
-three type steps up by one pixel (15px body, 13px secondary, 17px headings) and gives table
-columns a minimum width taken from their column class. Upstream sizes columns by a flex share of
-the window, so a narrow window squeezes them below the width of their own header and the labels
-are clipped mid-word; the class carries the minimum to the header and the rows alike, which keeps
-the two aligned, and columns resize from the header as before.
+The app looks like the Lens it was forked from. Appearance follows the system: the shell answers
+the renderer's `initial-system-theme-type` request from the window's theme and broadcasts
+`system-theme-type-update` when the window reports a change, so the light and dark variants switch
+with macOS instead of staying dark. The palette is the Lens one: the tokens of the default theme
+in `freelens.theme.yaml` carry Lens' blue accent (#3d90ce), its greys and its status colours for
+both variants. That file is the one vendored file whose data OxideLens owns; the theme system
+needs the tokens where the renderer reads them, and an overlay could only fight the inline
+properties the renderer sets on `:root`. The parts a colour token cannot express live in
+`oxide/lens-parity.scss`: the grey pill on the current sidebar item, the row separators, the
+header's column separators, the cluster dropdown at the top of the sidebar and the browser-tab
+shape of the view tabs. The 39px rows come from the table's `rowPadding` default, which is the
+only renderer source file the vendoring changes for the look.
+
+`oxide/typography.scss` keeps Lens' type scale (14px body, 12px secondary, 16px headings) and gives
+table columns a minimum width taken from their column class. Upstream sizes columns by a flex
+share of the window, so a narrow window squeezes them below the width of their own header and the
+labels are clipped mid-word; the class carries the minimum to the header and the rows alike, which
+keeps the two aligned, and columns resize from the header as before.
 
 Build the renderer with `scripts/build-oxide-renderer.sh` (Node 24, pinned pnpm). The default
 Tauri configuration keeps the interim shell; `apps/desktop/src-tauri/tauri.oxide.conf.json`
