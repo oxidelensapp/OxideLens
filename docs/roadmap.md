@@ -56,7 +56,7 @@ from the transport adapter.
 
 - [ ] Workloads: Deployments, StatefulSets, DaemonSets, Jobs, CronJobs, ReplicaSets, Pods
 - [ ] Config: ConfigMaps, HPA, LimitRanges, ResourceQuotas, PDBs
-- [x] Secrets: masked data, certificate summary parsed in Rust
+- [x] Secrets: masked data, certificate summary parsed in Rust, Docker config section
 - [ ] Network: Services, Endpoints, Ingresses, NetworkPolicies, EndpointSlices
 - [ ] Storage: PVs, PVCs, StorageClasses
 - [ ] Access: ServiceAccounts, Roles, RoleBindings, ClusterRoles, ClusterRoleBindings

@@ -58,7 +58,7 @@ pod'ы, открывает логи и read-only манифест — без Ele
 
 - [ ] Workloads: Deployments, StatefulSets, DaemonSets, Jobs, CronJobs, ReplicaSets, Pods
 - [ ] Config: ConfigMaps, HPA, LimitRanges, ResourceQuotas, PDB
-- [x] Secrets: маскированные данные, сводка сертификатов разбирается в Rust
+- [x] Secrets: маскированные данные, сводка сертификатов в Rust, секция Docker config
 - [ ] Network: Services, Endpoints, Ingresses, NetworkPolicies, EndpointSlices
 - [ ] Storage: PV, PVC, StorageClasses
 - [ ] Access: ServiceAccounts, Roles, RoleBindings, ClusterRoles, ClusterRoleBindings
