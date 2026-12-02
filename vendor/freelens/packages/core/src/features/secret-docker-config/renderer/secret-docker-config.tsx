@@ -6,7 +6,7 @@
 import "./secret-docker-config.scss";
 
 import { Icon } from "@freelensapp/icon";
-import React, { useState } from "react";
+import { useState } from "react";
 import { DrawerItem, DrawerTitle } from "../../../renderer/components/drawer";
 import { parseDockerConfig } from "./parse-docker-config";
 
