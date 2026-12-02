@@ -82,7 +82,10 @@ reach:
 - `packages/core/src/features/theme/files/common/freelens.theme.yaml` — the default theme's
   tokens, for both variants, carry the Lens palette (blue `#3d90ce` accent, Lens' greys and
   status colours, `#ededed` sidebar and hotbar, `#f8f8f8` table header). The renderer applies
-  these tokens as inline properties on `:root`.
+  these tokens as inline properties on `:root`. The navigator keeps Lens' exact values as well:
+  `borderFaintColor` drives the selected and hovered row through the same `color-mix` Lens uses,
+  the dark `borderColor` is `#2d2f31`, the light selection is `#e8e8e8`, and the hotbar cell is
+  `#1f2123` in the dark theme and `#d2d2d2` in the light one.
 - `packages/core/src/renderer/components/table/table.tsx` — `rowPadding` is 9.5 instead of 8, which
   makes the 36px rows of Lens 2026.11; the virtual list sizes its rows from this value, not from
   CSS.
@@ -115,23 +118,27 @@ reach:
   opens at Lens' width once.
 - `packages/core/src/renderer/components/layout/main-layout.tsx` — the resizer allows Lens' wider
   navigator (up to 700px) instead of stopping at 400px.
-- `packages/core/src/renderer/components/layout/sidebar.tsx` — renders Lens' navigator instead of
-  the fork's reorderable list: a "Local Kubeconfigs" root, every Kubernetes context below it, and
-  the active context expanded into the cluster's resource tree. `sidebar-cluster.tsx` and its
-  stylesheet are removed; the context row carries the hotbar menu and the connection dot.
-- `packages/core/src/renderer/components/layout/lens-navigator.tsx` — the navigator tree itself.
-  Contexts come from the catalog registry, so every kubeconfig context is listed; clicking an
-  inactive context broadcasts a main-frame navigation to `/cluster/<id>`, which is how the
-  renderer's existing cluster activation is driven. Expansion state lives in the sidebar storage.
-- `packages/core/src/renderer/components/layout/navigator-header.tsx` — the "Local Kubeconfigs"
-  source selector and the magnifier that opens the cluster command palette, as in Lens.
+- `packages/core/src/renderer/components/layout/sidebar.tsx` — owns Lens' navigator scope stack:
+  Home, Kubernetes Clusters, Local Kubeconfigs, or one cluster. The stack is kept in session
+  storage so the cluster frame opened by a drill reads the scope its predecessor chose.
+- `packages/core/src/renderer/components/layout/lens-navigator.tsx` — the drill-down tree itself.
+  Home and Local Kubeconfigs list every context from the catalog registry; a cluster scopes the
+  tree to one context and its pages. The row toggles expansion, the chevron activates the cluster
+  through Rust and then navigates to `/cluster/<id>`, and a failed activation leaves the frame in
+  place with Lens' refresh and warning controls. `sidebar-cluster.tsx` and its stylesheet are
+  removed.
+- `packages/core/src/renderer/components/layout/navigator-header.tsx` — Lens' scope selector,
+  which names the current scope and lists the scopes back to Home, and the magnifier that opens
+  the cluster command palette.
+- `packages/core/src/renderer/components/layout/navigator-scope.ts` — the scope type, labels and
+  the session-stored stack shared by the header and the tree.
 - `packages/core/src/renderer/components/avatar/lens-cluster-color.ts` — the default cluster icon
   colour of Lens. Lens seeds randomColor with the catalog entity id and asks for the dark
   luminosity; this local port of the deterministic part gives the same colour, and it is why the
   context icon matches Lens' rather than the fork's contrast-safe hash.
-- `packages/core/src/renderer/components/avatar/cluster-icon.tsx` — the default cluster icon
-  itself: the white Kubernetes wheel on a circle of that colour, as Lens draws it in the
-  navigator and on the page tab.
+- `packages/core/src/renderer/components/avatar/cluster-icon.tsx` and `kubernetes-wheel.svg` —
+  the default cluster icon itself: Lens' Kubernetes wheel filled with that colour, with no
+  background circle, in the navigator and on the page tab.
 - `packages/core/src/renderer/components/layout/sidebar-item.tsx` and
   `sidebar-items.module.scss` — rows are 24px high, the expand arrow sits before the icon, icons
   are 16px and each level indents by 8px, which is Lens' tree geometry. The favorites pin is gone

@@ -36,7 +36,7 @@ read-only manifest, with no Electron and no Node process at runtime.
 - [x] Vendor the upstream Freelens renderer at a pinned commit (`vendor/freelens`, v2.1.0)
 - [x] Build the renderer for the webview with Electron and Node shims
 - [x] Boot the root frame through the Tauri IPC bridge (`freelens_ipc_invoke` / `freelens:ipc`)
-- [x] Populate the catalog from kubeconfig contexts and seed the renderer cluster store
+- [x] Populate the catalog from every local kubeconfig context and seed the renderer cluster store
 - [x] Connect and disconnect clusters through Rust with live state sync
 - [x] Render same-origin cluster frames (sidebar, overview) in the webview
 - [x] Run the full cluster frame UI: iframe IPC bridge and WebKit polyfills
@@ -46,7 +46,7 @@ read-only manifest, with no Electron and no Node process at runtime.
 - [x] Readable interface scale: larger type steps, intact table headers, no infinite metrics spinners
 - [x] Lens look: system light/dark appearance, Lens palette, table borders and 36px rows, tab and sidebar chrome
 - [x] Lens 2026.11 metrics: Open Sans 14/21 at weight 500, 49px top bar, 64px hotbar, 391px navigator, 36px tabs, 21px status bar with the cluster/version
-- [x] Lens 2026.11 navigator tree: all contexts under Local Kubeconfigs, the active cluster expanded with its resources
+- [x] Lens 2026.11 navigator: Home → Kubernetes Clusters → Local Kubeconfigs → cluster drill-down, Lens tree geometry and colours, pre-activation with inline failure state
 - [x] Lens 2026.11 page tabs: preview and pinned tabs, closable, one per open page instead of the section tabs
 - [ ] Cover the remaining main-process channels (extensions, remaining persistence)
 - [ ] Theme, layout, navigation, and keyboard parity checks

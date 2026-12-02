@@ -71,8 +71,35 @@ pub(crate) fn resolve_kubeconfig_paths(
         }
     }
 
-    home.map(|home| vec![home.join(".kube").join("config")])
-        .unwrap_or_default()
+    let Some(home) = home else {
+        return Vec::new();
+    };
+
+    let directory = home.join(".kube");
+    let mut paths = vec![directory.join("config")];
+
+    // Lens treats ~/.kube as a set of local kubeconfig sources, not just the
+    // conventional config file. Read the extra YAML files as well so contexts
+    // kept in their own files appear in the navigator.
+    if let Ok(entries) = std::fs::read_dir(&directory) {
+        let mut extra: Vec<PathBuf> = entries
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .filter(|path| path.is_file())
+            .filter(|path| path.file_name().is_some_and(|name| name != "config"))
+            .filter(|path| {
+                matches!(
+                    path.extension().and_then(|extension| extension.to_str()),
+                    Some("yaml" | "yml")
+                )
+            })
+            .collect();
+
+        extra.sort();
+        paths.extend(extra);
+    }
+
+    paths
 }
 
 fn load_blocking(paths: &[PathBuf]) -> Result<Vec<ClusterCandidate>, OxideError> {
@@ -121,10 +148,11 @@ fn load_blocking(paths: &[PathBuf]) -> Result<Vec<ClusterCandidate>, OxideError>
         }
     }
 
-    // Deduplicate by id while preserving the first occurrence. The same context
-    // may be listed in more than one file when users keep shared kubeconfigs.
+    // Deduplicate by context name while preserving the first occurrence, as
+    // kubectl does when it merges a KUBECONFIG list. The same context may be
+    // kept in more than one file, and Lens shows it once.
     let mut seen = std::collections::HashSet::new();
-    candidates.retain(|candidate| seen.insert(candidate.id.clone()));
+    candidates.retain(|candidate| seen.insert(candidate.context_name.clone()));
 
     Ok(candidates)
 }
@@ -307,5 +335,52 @@ users:
         let paths = resolve_kubeconfig_paths(None, Some(PathBuf::from("/home/tester")));
 
         assert_eq!(paths, [PathBuf::from("/home/tester/.kube/config")]);
+    }
+
+    #[test]
+    fn includes_extra_yaml_files_in_the_kube_directory() {
+        let home = tempfile::tempdir().unwrap();
+        let directory = home.path().join(".kube");
+        std::fs::create_dir_all(&directory).unwrap();
+        write_kubeconfig(&home, ".kube/config", KUBECONFIG);
+        write_kubeconfig(&home, ".kube/extra.yaml", KUBECONFIG);
+        write_kubeconfig(&home, ".kube/other.yml", KUBECONFIG);
+        write_kubeconfig(&home, ".kube/notes.txt", KUBECONFIG);
+
+        let paths = resolve_kubeconfig_paths(None, Some(home.path().to_path_buf()));
+
+        assert_eq!(
+            paths,
+            [
+                directory.join("config"),
+                directory.join("extra.yaml"),
+                directory.join("other.yml"),
+            ]
+        );
+    }
+
+    #[test]
+    fn keeps_the_first_context_when_names_repeat_across_files() {
+        let home = tempfile::tempdir().unwrap();
+        let directory = home.path().join(".kube");
+        std::fs::create_dir_all(&directory).unwrap();
+        let config = write_kubeconfig(&home, ".kube/config", KUBECONFIG);
+        let extra = write_kubeconfig(&home, ".kube/extra.yaml", KUBECONFIG);
+
+        let candidates = tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(KubeconfigDiscovery::with_paths([config.clone(), extra]).load())
+            .unwrap();
+        let names: Vec<_> = candidates
+            .iter()
+            .map(|candidate| candidate.context_name.as_str())
+            .collect();
+
+        assert_eq!(names, ["dev", "prod"]);
+        assert!(
+            candidates
+                .iter()
+                .all(|candidate| candidate.kubeconfig_path == config)
+        );
     }
 }

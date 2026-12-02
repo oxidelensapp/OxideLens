@@ -4,8 +4,7 @@
  */
 
 import { Icon } from "@freelensapp/icon";
-import KubeClusterIcon from "../../../common/catalog-entities/icons/kubernetes.svg?raw";
-import styles from "./cluster-icon.module.scss";
+import KubernetesWheel from "./kubernetes-wheel.svg?raw";
 
 export interface ClusterIconProps {
   color: string | undefined;
@@ -13,11 +12,10 @@ export interface ClusterIconProps {
 }
 
 /**
- * The default icon Lens draws for a cluster: a coloured circle with the white
- * Kubernetes wheel inside. The catalog entity id gives the circle colour.
+ * The default icon Lens draws for a cluster: the Kubernetes wheel, filled with
+ * the colour Lens derives from the catalog entity id. It has no background
+ * circle, so the navigator and the page tab show the same silhouette.
  */
 export const ClusterIcon = ({ color, size = 16 }: ClusterIconProps) => (
-  <span className={styles.ClusterIcon} style={{ width: size, height: size, backgroundColor: color }}>
-    <Icon svg={KubeClusterIcon} size={Math.round(size * 0.8125)} />
-  </span>
+  <Icon svg={KubernetesWheel} size={size} style={{ color }} />
 );
