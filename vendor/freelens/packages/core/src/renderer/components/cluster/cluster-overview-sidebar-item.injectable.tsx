@@ -19,14 +19,14 @@ const clusterOverviewSidebarItemInjectable = getInjectable({
   id: id,
 
   instantiate: (di) => {
-    const title = "Cluster";
+    const title = "Overview";
     const route = di.inject(clusterOverviewRouteInjectable);
     const getClusterPageMenuOrder = di.inject(getClusterPageMenuOrderInjectable);
 
     return {
       parentId: null,
       title: title,
-      getIcon: () => <Icon svg="kube" />,
+      getIcon: () => <Icon material="dashboard" />,
       onClick: di.inject(navigateToClusterOverviewInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,

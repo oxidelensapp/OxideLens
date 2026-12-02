@@ -19,7 +19,7 @@ const mutatingWebhookConfigurationsSidebarItemInjectable = getInjectable({
 
     return {
       parentId: configSidebarItemInjectable.id,
-      title: "Mutating Webhook Configs",
+      title: "Mutating Webhook Configurations",
       onClick: di.inject(navigateToMutatingWebhookConfigurationsInjectable),
       isActive: di.inject(routeIsActiveInjectable, route),
       isVisible: route.isEnabled,

@@ -20,7 +20,7 @@ const sidebarStorageInjectable = getInjectable({
   instantiate: (di) => {
     const createStorage = di.inject(createStorageInjectable);
 
-    return createStorage<SidebarStorageState>("sidebar-v2", {
+    return createStorage<SidebarStorageState>("sidebar-v3", {
       width: defaultSidebarWidth,
       expanded: {},
     });

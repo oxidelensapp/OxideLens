@@ -23,7 +23,7 @@ const configSidebarItemInjectable = getInjectable({
     return {
       parentId: null,
       title: title,
-      getIcon: () => <Icon material="list" />,
+      getIcon: () => <Icon material="settings" />,
       onClick: noop,
       orderNumber: getClusterPageMenuOrder(id, sidebarMenuItemIds[id]),
     };

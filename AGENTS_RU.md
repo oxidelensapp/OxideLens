@@ -36,6 +36,7 @@ Electron и Node.js используется ядро на Rust, а вместо
 список namespace'ов, таблица pod'ов, отменяемый стриминг логов, read-only просмотр манифеста
 и панель деталей pod'а. Этап 2 начат: рендерер Freelens вендорен на `v2.1.0` и собирается под
 webview и запускает root frame через Tauri IPC-мост. Контексты kubeconfig наполняют каталог,
+навигатор перечисляет их под «Local Kubeconfigs» с раскрытым активным кластером,
 connect/disconnect идёт через Rust, cluster frames рендерятся в webview на том же origin, а их
 трафик Kubernetes API (запросы и watch-потоки) проксируется через Rust, который также делает
 discovery ресурсов и проверку прав. Вкладки терминала работают через PTY-мост в Rust:

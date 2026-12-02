@@ -101,6 +101,16 @@ status bar shows the connected cluster and its server version from the catalog e
 `metadata.kubeVersion`; the shell fills that on connection. Lens' licence, upgrade and account
 items are intentionally absent: they are commercial chrome, not part of the interface to copy.
 
+The navigator is Lens' tree, not the fork's reorderable menu: a "Local Kubeconfigs" root lists
+every Kubernetes cluster entity in the catalog, and only the active context expands into its
+resources. The tree renders inside the cluster frame because that frame owns the resource items,
+but it reads the catalog through the registry, which every renderer receives over IPC. Clicking
+an inactive context broadcasts a main-frame navigation to `/cluster/<id>`; the existing cluster
+view then activates the cluster, so the navigator adds no second activation path. Context and
+root expansion live in the sidebar storage, and the source selector and magnifier open the
+cluster command palette. The context row carries the hotbar menu and the connection dot; the
+cluster dropdown the fork drew, `sidebar-cluster.tsx`, is gone.
+
 `oxide/typography.scss` keeps Lens' type scale (14px body, 12px secondary, 16px headings) and gives
 table columns a minimum width taken from their column class. Upstream sizes columns by a flex
 share of the window, so a narrow window squeezes them below the width of their own header and the

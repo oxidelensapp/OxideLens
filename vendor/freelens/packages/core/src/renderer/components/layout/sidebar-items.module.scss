@@ -6,78 +6,128 @@
   user-select: none;
 
   > .navItem {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
+    height: 24px;
+    min-height: 24px;
+    gap: 0;
     text-decoration: none;
-    padding: 6px 8px 6px 10px;
+    padding: 1px 8px 1px 2px;
     cursor: pointer;
+    color: var(--textColorPrimary);
+    font-size: 14px;
+    line-height: 21px;
 
     &:global(.active),
     &:hover {
-      background: var(--primary);
-      color: var(--sidebarActiveColor);
-
-      + .subMenu {
-        border-color: var(--primary);
-      }
+      background: rgba(195, 195, 195, 0.5);
+      color: var(--textColorAccent);
     }
 
-    span {
-      word-break: break-word;
+    > :global(.Icon) {
+      box-sizing: border-box;
+      flex-shrink: 0;
+      width: 16px;
+      min-width: 16px;
+      height: 16px;
+      margin-right: 4px;
+      padding: 0;
+      font-size: 16px;
     }
 
-    .pinIcon {
-      opacity: 0;
-      pointer-events: none;
-      margin-left: auto;
+    > .pinIcon {
       width: 24px;
-      display: flex;
-      justify-content: center;
-      transition: opacity 250ms;
+      min-width: 24px;
+      margin-right: 0;
     }
 
-    &:hover .pinIcon {
-      opacity: 1;
-      pointer-events: all;
+    /* Lens draws one 8px guide column per tree level. */
+    &::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      background-image: repeating-linear-gradient(
+        to right,
+        transparent 0 7px,
+        var(--borderColor) 7px 8px
+      );
+      background-position: 0 0;
+      pointer-events: none;
     }
+  }
+
+  &[data-level="1"] > .navItem::before {
+    width: 9px;
+  }
+
+  &[data-level="2"] > .navItem::before {
+    width: 17px;
+    background-image:
+      linear-gradient(to right, transparent 0 7px, var(--borderColor) 7px 8px, transparent 8px 17px),
+      linear-gradient(
+        to right,
+        transparent 0 15px,
+        var(--lens-cluster-color, var(--borderColor)) 15px 16px,
+        transparent 16px 17px
+      );
+  }
+
+  &[data-level="3"] > .navItem::before {
+    width: 25px;
+    background-image:
+      linear-gradient(to right, transparent 0 7px, var(--borderColor) 7px 8px, transparent 8px 25px),
+      linear-gradient(
+        to right,
+        transparent 0 15px,
+        var(--lens-cluster-color, var(--borderColor)) 15px 16px,
+        transparent 16px 25px
+      ),
+      linear-gradient(to right, transparent 0 23px, var(--borderColor) 23px 24px, transparent 24px 25px);
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .expandSlot {
+    display: flex;
+    flex: 0 0 20px;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
   }
 
   .expandIcon {
-    margin-left: auto;
-    width: 24px;
+    margin-left: 0;
+    width: 16px;
+  }
+
+  .contextTrailing {
     display: flex;
-    justify-content: center;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    padding-right: 4px;
   }
 
-  .subMenu {
-    border-left: 4px solid transparent;
-
-    .SidebarItem {
-      color: var(--textColorPrimary);
-      padding-left: 25px;
-
-      .navItem {
-        padding-top: 4px;
-        padding-bottom: 4px;
-
-        &:global(.active),
-        &:hover {
-          color: var(--sidebarSubmenuActiveColor);
-          background: none;
-        }
-      }
-    }
+  .connectedDot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #28a745;
   }
 
-  // 3rd menu level
-  .subMenu .subMenu {
-    &.active {
-      border-color: transparent;
-    }
-
-    .SidebarItem {
-      padding-left: calc(var(--padding) / 2);
-    }
+  .contextDrill {
+    margin-right: 0;
+    color: var(--textColorSecondary);
   }
 }

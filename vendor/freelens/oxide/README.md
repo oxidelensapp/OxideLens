@@ -98,12 +98,34 @@ reach:
   `.dockercfg` values in the renderer, masks the password and identity token until they are
   shown, and is an OxideLens addition (Lens shows only the base64 value).
 - `packages/core/src/renderer/components/layout/sidebar-storage/sidebar-storage.injectable.ts` —
-  the default width is 391px, and the storage key is `sidebar-v2` so an existing 200px profile
+  the default width is 391px, and the storage key is `sidebar-v3` so an existing 200px profile
   opens at Lens' width once.
 - `packages/core/src/renderer/components/layout/main-layout.tsx` — the resizer allows Lens' wider
   navigator (up to 700px) instead of stopping at 400px.
-- `packages/core/src/renderer/components/layout/sidebar-cluster.tsx` — the cluster switcher uses
-  the magnifier Lens draws, while the row still opens the hotbar menu.
+- `packages/core/src/renderer/components/layout/sidebar.tsx` — renders Lens' navigator instead of
+  the fork's reorderable list: a "Local Kubeconfigs" root, every Kubernetes context below it, and
+  the active context expanded into the cluster's resource tree. `sidebar-cluster.tsx` and its
+  stylesheet are removed; the context row carries the hotbar menu and the connection dot.
+- `packages/core/src/renderer/components/layout/lens-navigator.tsx` — the navigator tree itself.
+  Contexts come from the catalog registry, so every kubeconfig context is listed; clicking an
+  inactive context broadcasts a main-frame navigation to `/cluster/<id>`, which is how the
+  renderer's existing cluster activation is driven. Expansion state lives in the sidebar storage.
+- `packages/core/src/renderer/components/layout/navigator-header.tsx` — the "Local Kubeconfigs"
+  source selector and the magnifier that opens the cluster command palette, as in Lens.
+- `packages/core/src/renderer/components/avatar/lens-cluster-color.ts` — the default cluster icon
+  colour of Lens. Lens seeds randomColor with the catalog entity id and asks for the dark
+  luminosity; this local port of the deterministic part gives the same colour, and it is why the
+  context icon matches Lens' rather than the fork's contrast-safe hash.
+- `packages/core/src/renderer/components/layout/sidebar-item.tsx` and
+  `sidebar-items.module.scss` — rows are 24px high, the expand arrow sits before the icon, icons
+  are 16px and each level indents by 8px, which is Lens' tree geometry. The favorites pin is gone
+  with the favorites group, which Lens does not have.
+- `packages/core/src/renderer/components/cluster/cluster-overview-sidebar-item.injectable.tsx` —
+  the page is titled "Overview" and uses the dashboard icon, as Lens names it.
+- `packages/core/src/renderer/components/{config,network,events}/*-sidebar-item.injectable.tsx` —
+  the group icons are Lens' settings, share and schedule glyphs.
+- `packages/core/src/renderer/components/config-{mutating,validating}-webhook-configurations/*sidebar-items.injectable.ts`
+  — the labels read "Mutating/Validating Webhook Configurations", as in Lens.
 - `packages/core/src/renderer/components/status-bar/status-bar.tsx` and
   `status-bar.module.scss` — the connected cluster and its server version sit in the status bar
   after the registered items. The version comes from `metadata.kubeVersion`, which the shell adds

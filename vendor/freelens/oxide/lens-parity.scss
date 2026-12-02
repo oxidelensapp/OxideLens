@@ -241,7 +241,10 @@ html .ItemListLayout > .header .info-panel {
   text-align: right;
 }
 
-/* The sidebar's own header, above the cluster selector. */
+/*
+ * The navigator's own tab, above the source selector: an 82px active tab on
+ * the #f8f8f8 background with a 1px right edge.
+ */
 html [data-testid="cluster-sidebar"]::before {
   content: "Navigator";
   display: flex;
@@ -249,12 +252,48 @@ html [data-testid="cluster-sidebar"]::before {
   align-items: center;
   height: 36px;
   padding: 0 8px;
-  border-bottom: 1px solid var(--borderColor);
-  background: linear-gradient(to right, var(--contentColor) 82px, transparent 82px);
+  background: linear-gradient(
+    to right,
+    var(--contentColor) 0 81px,
+    var(--borderColor) 81px 82px,
+    transparent 82px
+  );
   color: var(--textColorAccent);
   font-size: 14px;
   font-weight: 500;
   line-height: 21px;
+}
+
+/*
+ * The grid column is the Lens navigator width; without this the flex child
+ * shrinks to the width of the source selector and leaves the rest empty.
+ */
+html [data-testid="cluster-sidebar"] {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+
+/* The tree owns the remaining height and scrolls as one block. */
+html .LensNavigator {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* The navigator scrollbar is the 17px gutter Lens reserves for it. */
+html .LensNavigator::-webkit-scrollbar {
+  width: 17px;
+}
+
+html .LensNavigator::-webkit-scrollbar-thumb {
+  border: 5px solid transparent;
+  border-radius: 8px;
+  background-clip: content-box;
+  background-color: rgba(0, 0, 0, 0.3);
 }
 
 /* A 1px gutter separates the navigator from the content, as in Lens. */
@@ -266,7 +305,8 @@ html [class*="mainLayout"] > [class*="sidebar"] {
 html [class*="navItem"] {
   height: 24px;
   min-height: 24px;
-  padding: 1px 8px 1px 10px;
+  padding-top: 1px;
+  padding-bottom: 1px;
   font-size: 14px;
   line-height: 21px;
 }
