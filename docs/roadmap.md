@@ -55,7 +55,8 @@ from the transport adapter.
 ## Phase 3 — Resource coverage
 
 - [ ] Workloads: Deployments, StatefulSets, DaemonSets, Jobs, CronJobs, ReplicaSets, Pods
-- [ ] Config: ConfigMaps, Secrets (masked), HPA, LimitRanges, ResourceQuotas, PDBs
+- [ ] Config: ConfigMaps, HPA, LimitRanges, ResourceQuotas, PDBs
+- [x] Secrets: masked data, certificate summary parsed in Rust
 - [ ] Network: Services, Endpoints, Ingresses, NetworkPolicies, EndpointSlices
 - [ ] Storage: PVs, PVCs, StorageClasses
 - [ ] Access: ServiceAccounts, Roles, RoleBindings, ClusterRoles, ClusterRoleBindings

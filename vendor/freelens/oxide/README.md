@@ -70,13 +70,18 @@ integration. This directory supplies the browser-side substitutions:
 
 ## Vendored files OxideLens changes
 
-Two upstream files are edited rather than overlaid, both for data a stylesheet cannot reach:
+Three upstream files are edited rather than overlaid, for data a stylesheet or an overlay cannot
+reach:
 
 - `packages/core/src/features/theme/files/common/freelens.theme.yaml` — the default theme's
   tokens, for both variants, carry the Lens palette (blue `#3d90ce` accent, Lens' greys and
   status colours). The renderer applies these tokens as inline properties on `:root`.
 - `packages/core/src/renderer/components/table/table.tsx` — `rowPadding` is 11 instead of 8, which
   makes the 39px rows of Lens; the virtual list sizes its rows from this value, not from CSS.
+- `packages/core/src/features/secret-certificates/renderer/secret-certificates.tsx` — the answer
+  from the certificate channel is checked with `Array.isArray` before it is stored. The channel
+  crosses IPC, and a reply that is not a list used to fail the whole cluster frame while a
+  secret's details were open.
 
 Build from the repository root:
 

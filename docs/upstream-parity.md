@@ -34,7 +34,7 @@ Update this file whenever a feature lands; it is the checklist for "all OpenLens
 
 | Feature | Upstream area | Status |
 | --- | --- | --- |
-| ConfigMaps and Secrets (masked) | `kube-object`, editing | — |
+| ConfigMaps and Secrets (masked, certificate summary) | `kube-object`, `secret-certificates`, editing | ~ |
 | HPA, LimitRanges, ResourceQuotas, PDBs | resource registries | — |
 | PersistentVolumes / Claims / StorageClasses | `persistent-storage` | — |
 | Namespaces and Nodes | resource registries | — |

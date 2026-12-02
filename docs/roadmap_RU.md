@@ -57,7 +57,8 @@ pod'ы, открывает логи и read-only манифест — без Ele
 ## Этап 3 — Покрытие ресурсов
 
 - [ ] Workloads: Deployments, StatefulSets, DaemonSets, Jobs, CronJobs, ReplicaSets, Pods
-- [ ] Config: ConfigMaps, Secrets (маскированные), HPA, LimitRanges, ResourceQuotas, PDB
+- [ ] Config: ConfigMaps, HPA, LimitRanges, ResourceQuotas, PDB
+- [x] Secrets: маскированные данные, сводка сертификатов разбирается в Rust
 - [ ] Network: Services, Endpoints, Ingresses, NetworkPolicies, EndpointSlices
 - [ ] Storage: PV, PVC, StorageClasses
 - [ ] Access: ServiceAccounts, Roles, RoleBindings, ClusterRoles, ClusterRoleBindings

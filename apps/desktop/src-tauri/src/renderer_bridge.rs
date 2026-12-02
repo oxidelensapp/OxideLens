@@ -9,7 +9,10 @@
 
 use std::{collections::HashMap, path::PathBuf, process::Command};
 
-use oxidelens_app::ClusterService;
+use oxidelens_app::{
+    ClusterService,
+    secret_certificates::{SecretCertificateBlocks, parse_secret_certificates},
+};
 use oxidelens_core::{ClusterAccessibility, ClusterCandidate, ClusterId, OxideError};
 use serde_json::{Map, Value, json};
 use tauri::{AppHandle, Emitter, State, Window};
@@ -82,6 +85,9 @@ pub async fn freelens_ipc_invoke(
         // Helm releases, read from the objects helm stores them in.
         "list-helm-releases" => helm_list_releases(&state, args.first()).await,
         "get-helm-release" => helm_get_release(&state, args.first()).await,
+        // The certificate summary of a secret's data, which Lens parses in
+        // the main process and the drawer renders.
+        "parse-secret-certificates" => parse_certificates(args.first()),
         "window:window-action" => {
             apply_window_action(&window, args.first().and_then(Value::as_str));
             Value::Null
@@ -116,6 +122,21 @@ pub async fn freelens_ipc_send(
     }
 
     Ok(())
+}
+
+/// Answers the renderer's certificate request.
+///
+/// The renderer sends the PEM blocks it found in a secret's data and expects
+/// the parsed summary back as a list; a malformed request is answered with an
+/// empty list, so the drawer renders no certificates instead of failing.
+fn parse_certificates(request: Option<&Value>) -> Value {
+    let blocks = request
+        .cloned()
+        .and_then(|request| serde_json::from_value::<Vec<SecretCertificateBlocks>>(request).ok())
+        .unwrap_or_default();
+
+    serde_json::to_value(parse_secret_certificates(&blocks))
+        .unwrap_or_else(|_| Value::Array(Vec::new()))
 }
 
 /// Answers the renderer's release list request.
@@ -941,6 +962,21 @@ mod tests {
         let model = cluster_store_model(&[candidate("dev")], None);
 
         assert_eq!(model["clusters"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn malformed_certificate_requests_are_answered_with_an_empty_list() {
+        assert_eq!(parse_certificates(None), json!([]));
+        assert_eq!(
+            parse_certificates(Some(&json!({ "key": "tls.crt" }))),
+            json!([])
+        );
+        assert_eq!(
+            parse_certificates(Some(
+                &json!([{ "key": "tls.crt", "pems": ["not a certificate"] }])
+            )),
+            json!([])
+        );
     }
 
     #[test]

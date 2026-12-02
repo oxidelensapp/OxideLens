@@ -181,6 +181,16 @@ history reads the superseded revisions too, while every other view shows the lat
 repositories and the write actions (install, upgrade, rollback, delete) still need a helm
 binary and are not implemented.
 
+The secret details include a summary of the X.509 certificates in a secret's data, which
+Freelens parses in its main process. The shell answers the renderer's `parse-secret-certificates`
+channel from `oxidelens-app`: the renderer sends only the PEM certificate blocks it found, Rust
+reads them with `x509-parser`, and returns the common name, organization, issuer, DNS names, IP
+addresses, serial number, and validity dates. A block that does not parse is skipped, and a key
+without a parsable certificate is left out, so one broken entry cannot hide the rest. That
+channel used to have no answer, and the renderer stored `null` where it expected a list, which
+failed the cluster frame as soon as a secret with a certificate was opened. The vendored
+component now checks the reply before storing it, so a missing answer leaves the section empty.
+
 Prometheus metrics are not implemented either, and the renderer asks for them through
 `POST /api/metrics` as main-process routes. The shim answers that request with an empty result
 set, which is exactly what Freelens returns for a cluster without a Prometheus configuration.

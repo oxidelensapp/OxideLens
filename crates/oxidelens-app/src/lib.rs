@@ -20,6 +20,9 @@ use tokio_util::sync::CancellationToken;
 /// Helm releases read from the objects helm stores them in.
 pub mod helm;
 
+/// X.509 certificates found in the data of a Secret.
+pub mod secret_certificates;
+
 /// Renderer-facing view of an established connection.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
