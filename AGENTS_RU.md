@@ -118,9 +118,10 @@ desktop -> oxidelens-app -> oxidelens-core
   редактируйте upstream-файлы, если изменение можно вынести в шим или overlay в `oxide/`.
   Временный шелл в `apps/desktop/ui` остаётся до достижения паритета.
 - Доступность и клавиатурное поведение — часть паритета, а не полировка.
-- Фирменные шрифты: Inter для интерфейса, JetBrains Mono для кода и логов. Оба лежат в
-  `vendor/freelens/oxide/fonts` и применяются в `oxide/fonts.scss`; шрифты терминала и
-  редактора остаются пользовательскими настройками, оболочка засевает их JetBrains Mono 13px.
+- Фирменные шрифты: Open Sans для интерфейса (variable-шрифт Lens 2026.11), JetBrains Mono для
+  кода и логов. Оба лежат в `vendor/freelens/oxide/fonts` и применяются в `oxide/fonts.scss`;
+  шрифты терминала и редактора остаются пользовательскими настройками, оболочка засевает их
+  JetBrains Mono 13px. Интерфейс — 14px/21px с весом 500.
 - Паритет с Lens: приложение следует системной теме (светлой или тёмной), а рендерер использует
   палитру Lens: токены темы по умолчанию в
   `vendor/freelens/packages/core/src/features/theme/files/common/freelens.theme.yaml` несут

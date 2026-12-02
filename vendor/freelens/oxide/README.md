@@ -4,16 +4,18 @@ The upstream Freelens renderer is written for an Electron renderer with Node
 integration. This directory supplies the browser-side substitutions:
 
 - `index.html`, `index.ts` — Tauri entry point; imports the upstream renderer.
-- `fonts.scss`, `fonts/` — Inter (interface) and JetBrains Mono (code, logs) as WOFF2, with their
-  OFL licences; overrides `--font-main` and `--font-monospace` under `html:root` so the override
-  beats upstream's later `:root` block. The terminal and editor fonts stay user preferences; the
-  shell seeds them with JetBrains Mono at 13px (`apps/desktop/src-tauri/src/user_store.rs`).
+- `fonts.scss`, `fonts/` — Open Sans (interface, Lens 2026.11's variable font) and JetBrains Mono
+  (code, logs), with their OFL licences; overrides `--font-main` and `--font-monospace` under
+  `html:root` so the override beats upstream's later `:root` block. The terminal and editor fonts
+  stay user preferences; the shell seeds them with JetBrains Mono at 13px
+  (`apps/desktop/src-tauri/src/user_store.rs`).
 - `typography.scss` — the interface scale: Lens' 14/12/16 type steps, a minimum width per table
   column class so headers are not clipped mid-word, a single-line cluster name, and a steady
   sidebar gutter so labels do not rewrap when the nav starts scrolling.
-- `lens-parity.scss` — the parts of Lens' look that a colour token cannot carry: the grey pill on
-  the current sidebar item (instead of the accent block), row and header separators, the cluster
-  dropdown at the top of the sidebar, and the browser-tab shape of the view tabs.
+- `lens-parity.scss` — the parts of Lens' look that a colour token cannot carry: the 49px top
+  bar, 64px hotbar, 391px navigator, 36px view tabs and 21px status bar; the grey pill on the
+  current item; the 24px tree rows; the cluster dropdown and Navigator header; table, header and
+  toolbar metrics; and the browser-tab shape of the view tabs.
 - `context-menu.ts` — suppresses the platform context menu outside editable fields. Electron
   showed none unless the renderer asked for one, so in WebKit the native menu used to cover the
   hotbar's "Remove from Hotbar" and the table and terminal menus. Inputs, text areas and
@@ -74,23 +76,39 @@ integration. This directory supplies the browser-side substitutions:
 
 ## Vendored files OxideLens changes
 
-Four upstream files are edited rather than overlaid, for data a stylesheet or an overlay cannot
+Some upstream files are edited rather than overlaid, for data or structure an overlay cannot
 reach:
 
 - `packages/core/src/features/theme/files/common/freelens.theme.yaml` — the default theme's
   tokens, for both variants, carry the Lens palette (blue `#3d90ce` accent, Lens' greys and
-  status colours). The renderer applies these tokens as inline properties on `:root`.
-- `packages/core/src/renderer/components/table/table.tsx` — `rowPadding` is 11 instead of 8, which
-  makes the 39px rows of Lens; the virtual list sizes its rows from this value, not from CSS.
+  status colours, `#ededed` sidebar and hotbar, `#f8f8f8` table header). The renderer applies
+  these tokens as inline properties on `:root`.
+- `packages/core/src/renderer/components/table/table.tsx` — `rowPadding` is 9.5 instead of 8, which
+  makes the 36px rows of Lens 2026.11; the virtual list sizes its rows from this value, not from
+  CSS.
 - `packages/core/src/features/secret-certificates/renderer/secret-certificates.tsx` — the answer
   from the certificate channel is checked with `Array.isArray` before it is stored. The channel
   crosses IPC, and a reply that is not a list used to fail the whole cluster frame while a
   secret's details were open.
+- `packages/core/src/renderer/components/config-secrets/secrets.tsx` — adds the Labels column
+  (badges, as Lens 2026.11 shows it) to the Secrets table.
 - `packages/core/src/renderer/components/config-secrets/secret-details.tsx` — renders the
   `SecretDockerConfig` section between the data and the certificates. The section itself lives in
   `packages/core/src/features/secret-docker-config`; it parses the `.dockerconfigjson` and
   `.dockercfg` values in the renderer, masks the password and identity token until they are
   shown, and is an OxideLens addition (Lens shows only the base64 value).
+- `packages/core/src/renderer/components/layout/sidebar-storage/sidebar-storage.injectable.ts` —
+  the default width is 391px, and the storage key is `sidebar-v2` so an existing 200px profile
+  opens at Lens' width once.
+- `packages/core/src/renderer/components/layout/main-layout.tsx` — the resizer allows Lens' wider
+  navigator (up to 700px) instead of stopping at 400px.
+- `packages/core/src/renderer/components/layout/sidebar-cluster.tsx` — the cluster switcher uses
+  the magnifier Lens draws, while the row still opens the hotbar menu.
+- `packages/core/src/renderer/components/status-bar/status-bar.tsx` and
+  `status-bar.module.scss` — the connected cluster and its server version sit in the status bar
+  after the registered items. The version comes from `metadata.kubeVersion`, which the shell adds
+  to the catalog entity on connection. Lens' license, upgrade and account items are deliberately
+  not reproduced.
 
 Build from the repository root:
 

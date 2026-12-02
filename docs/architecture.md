@@ -74,14 +74,16 @@ commands, and renderer listeners receive one Tauri event (`freelens:ipc`) carryi
 channel and arguments. Upstream files are left untouched where a shim can carry the difference.
 Filesystem and process APIs fail loudly until they become Rust commands.
 
-Branding does not edit upstream sources either. `oxide/fonts.scss` declares the Inter and
-JetBrains Mono faces bundled in `oxide/fonts/` and points `--font-main` and `--font-monospace`
-at them; the declarations sit under `html:root`, because upstream declares the same variables in
-`app.scss`, which loads later, and a more specific selector wins without `!important`. The
-terminal keeps its own preference (`--font-terminal` via the user store), and the editor font is
-a preference as well, so neither is forced. The shell seeds both with JetBrains Mono at 13px and
-migrates the upstream default (Roboto Mono at 12px) once, because Roboto Mono is not part of the
-brand font set and would otherwise fall back to whatever monospace the system picks.
+Branding does not edit upstream sources either. `oxide/fonts.scss` declares the Open Sans,
+Inter and JetBrains Mono faces bundled in `oxide/fonts/` and points `--font-main` and
+`--font-monospace` at them; the declarations sit under `html:root`, because upstream declares the
+same variables in `app.scss`, which loads later, and a more specific selector wins without
+`!important`. Open Sans, bundled as the same variable font Lens 2026.11 embeds, is the default
+interface face; the page is 14px/21px at weight 500, as in Lens. The terminal keeps its own
+preference (`--font-terminal` via the user store), and the editor font is a preference as well,
+so neither is forced. The shell seeds both with JetBrains Mono at 13px and migrates the upstream
+default (Roboto Mono at 12px) once, because Roboto Mono is not part of the brand font set and
+would otherwise fall back to whatever monospace the system picks.
 
 The app looks like the Lens it was forked from. Appearance follows the system: the shell answers
 the renderer's `initial-system-theme-type` request from the window's theme and broadcasts
@@ -91,10 +93,13 @@ in `freelens.theme.yaml` carry Lens' blue accent (#3d90ce), its greys and its st
 both variants. That file is the one vendored file whose data OxideLens owns; the theme system
 needs the tokens where the renderer reads them, and an overlay could only fight the inline
 properties the renderer sets on `:root`. The parts a colour token cannot express live in
-`oxide/lens-parity.scss`: the grey pill on the current sidebar item, the row separators, the
-header's column separators, the cluster dropdown at the top of the sidebar and the browser-tab
-shape of the view tabs. The 39px rows come from the table's `rowPadding` default, which is the
-only renderer source file the vendoring changes for the look.
+`oxide/lens-parity.scss` carries the 2026.11 chrome metrics: a 49px top bar with the arrows at
+x=80, a 64px hotbar of 47x48 slots, a 391px navigator whose header is 36px and whose cluster
+switcher is a 45px row, 24px tree rows, 36px view tabs, a 44px list toolbar, a 47px table header
+and a 21px status bar. The 36px data rows come from the table's `rowPadding` default (9.5). The
+status bar shows the connected cluster and its server version from the catalog entity's
+`metadata.kubeVersion`; the shell fills that on connection. Lens' licence, upgrade and account
+items are intentionally absent: they are commercial chrome, not part of the interface to copy.
 
 `oxide/typography.scss` keeps Lens' type scale (14px body, 12px secondary, 16px headings) and gives
 table columns a minimum width taken from their column class. Upstream sizes columns by a flex

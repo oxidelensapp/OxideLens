@@ -130,9 +130,9 @@ class NonInjectedTable<Item extends ItemObject> extends React.Component<TablePro
   static defaultProps: TableProps<any> = {
     scrollable: true,
     autoSize: true,
-    // OxideLens: 11px of padding above and below a 17px line gives the 39px
-    // rows of Lens instead of the fork's 33px ones.
-    rowPadding: 11,
+    // OxideLens: 9.5px of padding above and below a 17px line gives the 36px
+    // rows of Lens 2026.11 (35px plus the 1px separator).
+    rowPadding: 9.5,
     rowLineHeight: 17,
     sortSyncWithUrl: true,
     customRowHeights: (item, lineHeight, paddings) => lineHeight + paddings,

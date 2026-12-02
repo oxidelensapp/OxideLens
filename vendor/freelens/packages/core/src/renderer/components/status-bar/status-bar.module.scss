@@ -54,3 +54,20 @@
     background-color: #ffffff33;
   }
 }
+
+/* The connected cluster and its server version, as Lens shows at the right. */
+.activeCluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #43a047;
+    box-shadow: 0 0 0 2px #ffffff73;
+  }
+}
