@@ -54,7 +54,14 @@ const NonInjectedSecretCertificates = observer(
         let response: SecretKeyCertificates[] = [];
 
         try {
-          response = await requestSecretCertificates(blocks);
+          const answer: unknown = await requestSecretCertificates(blocks);
+
+          // The answer crosses IPC, so its shape is checked rather than
+          // trusted: a reply that is not a list (an older shell, a failed
+          // request) leaves the section empty instead of failing the view.
+          if (Array.isArray(answer)) {
+            response = answer;
+          }
         } catch (error) {
           logger.warn("[SecretCertificates]: failed to read the certificates of the secret", error);
         }

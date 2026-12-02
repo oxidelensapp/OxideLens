@@ -36,7 +36,7 @@
 
 | Функция | Область апстрима | Статус |
 | --- | --- | --- |
-| ConfigMaps и Secrets (маскированные) | `kube-object`, редактор | — |
+| ConfigMaps и Secrets (маскированные, сводка сертификатов) | `kube-object`, `secret-certificates`, редактор | ~ |
 | HPA, LimitRanges, ResourceQuotas, PDB | реестры ресурсов | — |
 | PersistentVolumes / Claims / StorageClasses | `persistent-storage` | — |
 | Namespaces и Nodes | реестры ресурсов | — |
