@@ -65,7 +65,7 @@ class NonInjectedMainLayout extends React.Component<MainLayoutProps & Dependenci
             onDrag={this.onSidebarResize}
             onDoubleClick={() => this.onSidebarResize(defaultSidebarWidth)}
             minExtent={150}
-            maxExtent={400}
+            maxExtent={700}
           />
         </div>
 

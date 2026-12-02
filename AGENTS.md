@@ -123,9 +123,10 @@ desktop -> oxidelens-app -> oxidelens-core
   upstream files when a shim or an overlay in `oxide/` can carry the change. The interim shell
   under `apps/desktop/ui` remains until the vendored renderer reaches parity.
 - Accessibility and keyboard behaviour are part of parity, not polish.
-- Brand fonts: Inter for the interface, JetBrains Mono for code and logs. Both are bundled in
-  `vendor/freelens/oxide/fonts` and applied by `oxide/fonts.scss`; the terminal and editor fonts
-  remain user preferences, seeded with JetBrains Mono at 13px by the shell.
+- Brand fonts: Open Sans for the interface (Lens 2026.11's variable font), JetBrains Mono for
+  code and logs. Both are bundled in `vendor/freelens/oxide/fonts` and applied by
+  `oxide/fonts.scss`; the terminal and editor fonts remain user preferences, seeded with JetBrains
+  Mono at 13px by the shell. The interface is 14px/21px at weight 500.
 - Lens parity: the app follows the system appearance (light or dark) and the renderer uses the
   Lens palette: the default theme's tokens in
   `vendor/freelens/packages/core/src/features/theme/files/common/freelens.theme.yaml` carry Lens'

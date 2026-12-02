@@ -12,9 +12,31 @@
  * selector keeps the override independent of import order without
  * `!important`.
  *
- * Both families are SIL Open Font License 1.1; see LICENSE-Inter.txt and
- * LICENSE-JetBrainsMono.txt in ./fonts.
+ * Lens 2026.11 uses Open Sans for the interface, bundled here as the same
+ * variable font the commercial build embeds. Inter stays available for themes
+ * that ask for it; the default interface stack is Open Sans.
+ *
+ * Inter and Open Sans are SIL Open Font License 1.1; see LICENSE-Inter.txt
+ * and LICENSE-JetBrainsMono.txt in ./fonts. Open Sans is also OFL 1.1.
  */
+
+@font-face {
+  font-family: "Open Sans";
+  src: url("./fonts/OpenSans-Variable.ttf") format("truetype");
+  font-weight: 1 999;
+  font-stretch: 75% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Open Sans";
+  src: url("./fonts/OpenSans-Variable-Italic.ttf") format("truetype");
+  font-weight: 1 999;
+  font-stretch: 75% 125%;
+  font-style: italic;
+  font-display: swap;
+}
 
 @font-face {
   font-family: "Inter";
@@ -49,8 +71,13 @@
 }
 
 html:root {
-  --font-main: "Inter", "Roboto", "Helvetica", "Arial", sans-serif;
+  --font-main: "Open Sans", "Helvetica", "Arial", sans-serif;
   // Logs, code blocks and other fixed-width text. The terminal has its own
   // preference (`--font-terminal`), managed through the user store.
   --font-monospace: "JetBrains Mono", "Roboto Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Lens renders the interface at medium weight; most components inherit it. */
+html body {
+  font-weight: 500;
 }

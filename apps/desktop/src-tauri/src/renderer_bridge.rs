@@ -432,7 +432,13 @@ async fn push_catalog(app: &AppHandle, clusters: &ClusterService) -> Result<(), 
 
     let items: Vec<Value> = candidates
         .iter()
-        .map(|candidate| catalog_entity(candidate, connected.contains_key(&candidate.id)))
+        .map(|candidate| {
+            catalog_entity(
+                candidate,
+                connected.contains_key(&candidate.id),
+                connected.get(&candidate.id).map(String::as_str),
+            )
+        })
         .collect();
 
     tracing::debug!(count = items.len(), "pushing catalog items");
@@ -535,16 +541,22 @@ fn unreachable_cluster_state() -> Value {
 }
 
 /// Builds a `KubernetesCluster` catalog entity as Freelens main would.
-fn catalog_entity(candidate: &ClusterCandidate, connected: bool) -> Value {
+fn catalog_entity(candidate: &ClusterCandidate, connected: bool, version: Option<&str>) -> Value {
+    let mut metadata = json!({
+        "uid": candidate.id,
+        "name": candidate.context_name,
+        "source": "local",
+        "labels": {},
+    });
+
+    if let Some(version) = version {
+        metadata["kubeVersion"] = json!(version);
+    }
+
     json!({
         "apiVersion": "entity.k8slens.dev/v1alpha1",
         "kind": "KubernetesCluster",
-        "metadata": {
-            "uid": candidate.id,
-            "name": candidate.context_name,
-            "source": "local",
-            "labels": {},
-        },
+        "metadata": metadata,
         "spec": {
             "kubeconfigPath": candidate.kubeconfig_path.display().to_string(),
             "kubeconfigContext": candidate.context_name,
@@ -866,12 +878,13 @@ mod tests {
 
     #[test]
     fn catalog_entity_matches_the_freelens_shape() {
-        let entity = catalog_entity(&candidate("dev"), true);
+        let entity = catalog_entity(&candidate("dev"), true, Some("v1.31.4"));
 
         assert_eq!(entity["apiVersion"], "entity.k8slens.dev/v1alpha1");
         assert_eq!(entity["kind"], "KubernetesCluster");
         assert_eq!(entity["metadata"]["uid"], "abc123");
         assert_eq!(entity["metadata"]["name"], "dev");
+        assert_eq!(entity["metadata"]["kubeVersion"], "v1.31.4");
         assert_eq!(
             entity["spec"]["kubeconfigPath"],
             "/home/tester/.kube/config"
@@ -883,9 +896,10 @@ mod tests {
 
     #[test]
     fn disconnected_clusters_report_a_disconnected_phase() {
-        let entity = catalog_entity(&candidate("dev"), false);
+        let entity = catalog_entity(&candidate("dev"), false, None);
 
         assert_eq!(entity["status"]["phase"], "disconnected");
+        assert!(entity["metadata"]["kubeVersion"].is_null());
         assert_eq!(entity["status"]["active"], false);
         assert_eq!(cluster_state(false, None)["disconnected"], true);
         assert_eq!(cluster_state(true, None)["disconnected"], false);

@@ -12,7 +12,7 @@ export interface SidebarStorageState {
   expanded: Record<string, boolean>;
 }
 
-export const defaultSidebarWidth = 200;
+export const defaultSidebarWidth = 391;
 
 const sidebarStorageInjectable = getInjectable({
   id: "sidebar-storage",
@@ -20,7 +20,7 @@ const sidebarStorageInjectable = getInjectable({
   instantiate: (di) => {
     const createStorage = di.inject(createStorageInjectable);
 
-    return createStorage<SidebarStorageState>("sidebar", {
+    return createStorage<SidebarStorageState>("sidebar-v2", {
       width: defaultSidebarWidth,
       expanded: {},
     });

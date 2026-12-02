@@ -45,11 +45,15 @@ html [class*="SidebarItem"]:has(> [class*="subMenu"]) > [class*="navItem"] {
  * header a little more room than a data row.
  */
 html .TableRow {
-  border-bottom: 1px solid var(--borderFaintColor);
+  height: 100%;
+  border-bottom: 1px solid var(--borderColor);
 }
 
 html .TableHead {
-  border-bottom: 1px solid var(--borderFaintColor);
+  height: 47px;
+  padding: 8px;
+  border-bottom: 1px solid var(--borderColor);
+  background: var(--contentColor);
 }
 
 html .TableHead .TableCell + .TableCell {
@@ -57,27 +61,33 @@ html .TableHead .TableCell + .TableCell {
 }
 
 html .Table .TableCell {
-  padding-top: 11px;
-  padding-bottom: 11px;
+  padding: 0 8px;
 }
 
 html .TableHead .TableCell {
-  padding-top: 13px;
-  padding-bottom: 13px;
-  font-weight: 400;
+  height: 100%;
+  padding: 0 8px;
+  color: var(--textColorAccent);
+  font-weight: 500;
 }
 
 /*
  * The cluster selector at the top of the sidebar is a bordered dropdown in
  * Lens, not an avatar next to a label.
  */
+/*
+ * The cluster switcher is a 45px bar with a 24px control and a search button,
+ * not the bordered avatar row of the fork.
+ */
 html [class*="SidebarCluster"] {
-  min-height: 32px;
-  margin: 8px 10px;
-  padding: 2px 8px;
-  border: 1px solid var(--inputControlBorder);
-  border-radius: 6px;
-  background: var(--inputControlBackground);
+  height: 45px;
+  min-height: 45px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--contentColor);
+  box-shadow: none;
 }
 
 html [class*="SidebarCluster"] [class*="avatar"] {
@@ -85,50 +95,121 @@ html [class*="SidebarCluster"] [class*="avatar"] {
 }
 
 html [class*="SidebarCluster"] [class*="clusterName"] {
-  font-weight: 400;
-  color: var(--textColorPrimary);
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 3px;
+  background: var(--contentColor);
+  box-shadow: 0 0 0 1px var(--borderColor);
+  color: var(--textColorAccent);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: normal;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
 }
 
-/* Lens' top bar is a little taller than the fork's. */
+html [class*="SidebarCluster"] [class*="dropdown"] {
+  width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  color: var(--textColorPrimary);
+  font-size: 20px;
+}
+
+/* Lens' chrome metrics: 49px top bar, 64px hotbar, 21px status bar. */
 html:root {
-  --main-layout-header: 50px;
-  --status-bar-height: 22px;
+  --main-layout-header: 49px;
+  --status-bar-height: 21px;
+}
+
+html [class*="ClusterManager"] {
+  --hotbar-width: 64px;
+}
+
+/* Lens has no home button; the arrows and the tab strip carry navigation. */
+html [data-testid="home-button"] {
+  display: none !important;
 }
 
 /*
- * Lens renders the open view as a tab that looks like a browser tab: a white
- * sheet with rounded top corners on the grey strip. The fork keeps the older
- * underlined labels, which is the one place the two designs look least alike.
+ * The hotbar is a 64px rail of 47x48 slots: the icon itself is 37x38, the rest
+ * is the slot's padding. Lens leaves the rail transparent and the slot light.
+ */
+html .HotbarMenu {
+  padding-top: 8px;
+}
+
+html .HotbarItems {
+  --cellWidth: 47px;
+  --cellHeight: 48px;
+  padding-bottom: 0;
+  scrollbar-gutter: auto;
+}
+
+html .HotbarCell {
+  width: 47px;
+  height: 48px;
+  margin: 0 auto 8px;
+  padding: 5px;
+  border-radius: 3px;
+  background: var(--clusterMenuCellBackground);
+  background-clip: content-box;
+
+  > * {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+
+/*
+ * Lens draws the open view as a full-height 36px tab. The active tab is the
+ * content colour with a single separator on its right; there is no rounded
+ * sheet and no underline.
  */
 html [class*="TabLayout"] > .Tabs {
-  height: 38px;
-  padding: 0 10px;
-  align-items: flex-end;
+  height: 36px;
+  padding: 0;
+  align-items: stretch;
+  background: var(--layoutTabsBackground);
 
   > :first-child {
-    margin-left: 0;
+    margin-left: 0 !important;
   }
 
   > :last-child {
-    margin-right: 0;
+    margin-right: 0 !important;
   }
 }
 
 html .Tab {
-  padding: 6px 16px;
-  border: 1px solid transparent;
-  border-radius: 6px 6px 0 0;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--borderColor);
+  border-radius: 0;
   color: var(--textColorPrimary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
 }
 
 html .Tab:not(.disabled):hover {
   color: var(--textColorAccent);
+  background: transparent;
 }
 
 html .Tab:not(.disabled).active {
   background: var(--contentColor);
-  border-color: var(--borderFaintColor);
-  border-bottom-color: transparent;
   color: var(--textColorAccent);
 }
 
@@ -166,9 +247,104 @@ html [data-testid="cluster-sidebar"]::before {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  height: 40px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--borderFaintColor);
-  color: var(--textColorTertiary);
-  font-size: var(--font-size);
+  height: 36px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--borderColor);
+  background: linear-gradient(to right, var(--contentColor) 82px, transparent 82px);
+  color: var(--textColorAccent);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+/* A 1px gutter separates the navigator from the content, as in Lens. */
+html [class*="mainLayout"] > [class*="sidebar"] {
+  border-right: 1px solid var(--borderColor);
+}
+
+/* Lens' tree rows are 24px high, not the fork's 33px menu rows. */
+html [class*="navItem"] {
+  height: 24px;
+  min-height: 24px;
+  padding: 1px 8px 1px 10px;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+html [class*="navItem"].active {
+  background: rgba(195, 195, 195, 0.5) !important;
+  color: var(--textColorAccent) !important;
+}
+
+html [class*="navItem"]:hover {
+  background: rgba(195, 195, 195, 0.3) !important;
+}
+
+html [class*="sidebarNav"] {
+  padding-bottom: 0;
+}
+
+/* The open view fills the tab: Lens has no 16px page margin. */
+html [class*="TabLayout"] > main {
+  margin: 0;
+}
+
+/* Drop the home item's wrapper, so the back arrow starts where Lens' does. */
+html [class*="topBar"] [class*="items"] > div:has(> [data-testid="home-button"]) {
+  display: none;
+}
+
+/* The leading gutter belongs to the hidden home item; Lens spaces the arrows 8px apart. */
+html [class*="topBar"] [class*="items"] > [class*="gutter"]:first-child {
+  display: none;
+}
+
+html [class*="topBar"] [class*="gutter"] {
+  width: 8px !important;
+  min-width: 8px;
+}
+
+/* 64px rail + 8px gutter leaves the back arrow at x=80, as in Lens. */
+html [class*="topBar"] [class*="items"] {
+  padding-left: 8px;
+}
+
+/* Lens' checkbox column is 40px wide. */
+html .TableCell.checkbox {
+  flex-basis: 40px !important;
+}
+
+/* Lens' status bar sits under a 1px separator. */
+html [data-testid="status-bar"] {
+  border-top: 1px solid var(--borderColor);
+}
+
+
+/*
+ * Lens' list toolbar is 44px tall with 12px side padding; its search and
+ * namespace controls are 24px tall and use 12px text.
+ */
+html .ItemListLayout > .header {
+  height: 44px;
+  padding: 0 12px;
+  align-items: center;
+}
+
+html .ItemListLayout > .header .Input {
+  height: 24px;
+  font-size: 12px;
+}
+
+html .ItemListLayout > .header .SearchInput {
+  width: 300px;
+}
+
+html .ItemListLayout > .header .Select__control {
+  min-height: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+html .ItemListLayout > .header .info-panel {
+  font-size: 12px;
 }

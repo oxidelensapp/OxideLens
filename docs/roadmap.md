@@ -44,7 +44,8 @@ read-only manifest, with no Electron and no Node process at runtime.
 - [x] Cluster accessibility: API discovery and permission reviews in Rust
 - [x] Brand fonts: Inter for the interface, JetBrains Mono for code and logs
 - [x] Readable interface scale: larger type steps, intact table headers, no infinite metrics spinners
-- [x] Lens look: system light/dark appearance, Lens palette, table borders and 39px rows, tab and sidebar chrome
+- [x] Lens look: system light/dark appearance, Lens palette, table borders and 36px rows, tab and sidebar chrome
+- [x] Lens 2026.11 metrics: Open Sans 14/21 at weight 500, 49px top bar, 64px hotbar, 391px navigator, 36px tabs, 21px status bar with the cluster/version
 - [ ] Cover the remaining main-process channels (extensions, remaining persistence)
 - [ ] Theme, layout, navigation, and keyboard parity checks
 - [ ] Remove the interim shell once parity is verified

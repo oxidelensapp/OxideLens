@@ -112,7 +112,7 @@ const NonInjectedSidebarCluster = observer(
           {clusterEntity.getName()}
         </div>
         <Tooltip targetId={tooltipId}>{clusterEntity.getName()}</Tooltip>
-        <Icon material="arrow_drop_down" className={styles.dropdown} />
+        <Icon material="search" className={styles.dropdown} />
         <Menu
           usePortal
           htmlFor={id}
