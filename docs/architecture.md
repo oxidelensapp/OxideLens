@@ -191,6 +191,13 @@ channel used to have no answer, and the renderer stored `null` where it expected
 failed the cluster frame as soon as a secret with a certificate was opened. The vendored
 component now checks the reply before storing it, so a missing answer leaves the section empty.
 
+The same drawer has a Docker config section for `kubernetes.io/dockerconfigjson` (and the older
+`kubernetes.io/dockercfg`). The renderer parses `.dockerconfigjson` / `.dockercfg` itself, keeps
+one entry per registry, splits an `auth` field into its user and password, and masks the password
+and identity token until they are shown. No IPC is involved: the values are already in the
+renderer's copy of the secret, and Lens shows only the base64 string, so this section is an
+OxideLens addition rather than a parity fix.
+
 Prometheus metrics are not implemented either, and the renderer asks for them through
 `POST /api/metrics` as main-process routes. The shim answers that request with an empty result
 set, which is exactly what Freelens returns for a cluster without a Prometheus configuration.

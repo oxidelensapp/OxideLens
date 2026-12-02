@@ -18,6 +18,7 @@ import { observable } from "mobx";
 import { observer } from "mobx-react";
 import React from "react";
 import { SecretCertificates } from "../../../features/secret-certificates/renderer/secret-certificates";
+import { SecretDockerConfig } from "../../../features/secret-docker-config/renderer/secret-docker-config";
 import { CopyableInput } from "../copyable-input/copyable-input";
 import { DrawerItem, DrawerTitle } from "../drawer";
 import secretStoreInjectable from "./store.injectable";
@@ -181,6 +182,7 @@ class NonInjectedSecretDetails extends React.Component<SecretDetailsProps & Depe
       <div className="SecretDetails">
         <DrawerItem name="Type">{secret.type}</DrawerItem>
         {this.renderData()}
+        <SecretDockerConfig data={this.data} />
         <SecretCertificates data={this.data} />
       </div>
     );

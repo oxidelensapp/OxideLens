@@ -70,7 +70,7 @@ integration. This directory supplies the browser-side substitutions:
 
 ## Vendored files OxideLens changes
 
-Three upstream files are edited rather than overlaid, for data a stylesheet or an overlay cannot
+Four upstream files are edited rather than overlaid, for data a stylesheet or an overlay cannot
 reach:
 
 - `packages/core/src/features/theme/files/common/freelens.theme.yaml` — the default theme's
@@ -82,6 +82,11 @@ reach:
   from the certificate channel is checked with `Array.isArray` before it is stored. The channel
   crosses IPC, and a reply that is not a list used to fail the whole cluster frame while a
   secret's details were open.
+- `packages/core/src/renderer/components/config-secrets/secret-details.tsx` — renders the
+  `SecretDockerConfig` section between the data and the certificates. The section itself lives in
+  `packages/core/src/features/secret-docker-config`; it parses the `.dockerconfigjson` and
+  `.dockercfg` values in the renderer, masks the password and identity token until they are
+  shown, and is an OxideLens addition (Lens shows only the base64 value).
 
 Build from the repository root:
 
