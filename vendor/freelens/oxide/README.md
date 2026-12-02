@@ -8,10 +8,12 @@ integration. This directory supplies the browser-side substitutions:
   OFL licences; overrides `--font-main` and `--font-monospace` under `html:root` so the override
   beats upstream's later `:root` block. The terminal and editor fonts stay user preferences; the
   shell seeds them with JetBrains Mono at 13px (`apps/desktop/src-tauri/src/user_store.rs`).
-- `typography.scss` — the interface scale: one pixel more on each of upstream's three font steps,
-  a minimum width per table column class so headers are not clipped mid-word, a single-line
-  cluster name, and a steady sidebar gutter so labels do not rewrap when the nav starts
-  scrolling.
+- `typography.scss` — the interface scale: Lens' 14/12/16 type steps, a minimum width per table
+  column class so headers are not clipped mid-word, a single-line cluster name, and a steady
+  sidebar gutter so labels do not rewrap when the nav starts scrolling.
+- `lens-parity.scss` — the parts of Lens' look that a colour token cannot carry: the grey pill on
+  the current sidebar item (instead of the accent block), row and header separators, the cluster
+  dropdown at the top of the sidebar, and the browser-tab shape of the view tabs.
 - `polyfills.ts` — `process`, `Buffer`, `global`, `setImmediate`, and
   `requestIdleCallback` globals; WebKit lacks the idle callback the renderer's
   render-delay component calls, and the catalog crashes without it.
@@ -65,6 +67,16 @@ integration. This directory supplies the browser-side substitutions:
   commands; replace the stubs call site by call site.
 - `../freelens/vite.oxide.config.ts` — browser-target Vite config and node
   polyfill aliases.
+
+## Vendored files OxideLens changes
+
+Two upstream files are edited rather than overlaid, both for data a stylesheet cannot reach:
+
+- `packages/core/src/features/theme/files/common/freelens.theme.yaml` — the default theme's
+  tokens, for both variants, carry the Lens palette (blue `#3d90ce` accent, Lens' greys and
+  status colours). The renderer applies these tokens as inline properties on `:root`.
+- `packages/core/src/renderer/components/table/table.tsx` — `rowPadding` is 11 instead of 8, which
+  makes the 39px rows of Lens; the virtual list sizes its rows from this value, not from CSS.
 
 Build from the repository root:
 

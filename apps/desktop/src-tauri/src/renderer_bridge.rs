@@ -76,7 +76,9 @@ pub async fn freelens_ipc_invoke(
         "build-version" => json!(env!("CARGO_PKG_VERSION")),
         "enabled-extensions-persistent-storage-version" => json!("0.1.0"),
         "sync-box-initial-value-channel" => Value::Array(Vec::new()),
-        "initial-system-theme-type" => json!("dark"),
+        // The renderer follows the system appearance until the user picks a
+        // variant in the preferences; the window reports what macOS is using.
+        "initial-system-theme-type" => json!(system_theme_name(&window)),
         // Helm releases, read from the objects helm stores them in.
         "list-helm-releases" => helm_list_releases(&state, args.first()).await,
         "get-helm-release" => helm_get_release(&state, args.first()).await,
@@ -677,6 +679,24 @@ fn emit_to_renderer(app: &AppHandle, channel: &str, args: Vec<Value>) -> Result<
             "failed to emit renderer event: {error}"
         )))
     })
+}
+
+/// The system appearance of a window, as the renderer's theme system names it.
+pub fn system_theme_name(window: &Window) -> &'static str {
+    match window.theme() {
+        Ok(tauri::Theme::Light) => "light",
+        Ok(tauri::Theme::Dark) => "dark",
+        Ok(_) | Err(_) => "dark",
+    }
+}
+
+/// Emits one of the renderer's message channels as a `freelens:ipc` event.
+pub fn emit_renderer_event(
+    app: &AppHandle,
+    channel: &str,
+    args: Vec<Value>,
+) -> Result<(), IpcError> {
+    emit_to_renderer(app, channel, args)
 }
 
 fn apply_window_action(window: &Window, action: Option<&str>) {

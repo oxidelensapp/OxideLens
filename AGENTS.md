@@ -126,9 +126,13 @@ desktop -> oxidelens-app -> oxidelens-core
 - Brand fonts: Inter for the interface, JetBrains Mono for code and logs. Both are bundled in
   `vendor/freelens/oxide/fonts` and applied by `oxide/fonts.scss`; the terminal and editor fonts
   remain user preferences, seeded with JetBrains Mono at 13px by the shell.
-- Interface scale: `vendor/freelens/oxide/typography.scss` moves upstream's three type steps up a
-  pixel (15/13/17) and gives table columns a minimum width per column class, so headers are not
-  clipped mid-word on a narrow window. Adjust the scale there, not in vendored upstream files.
+- Lens parity: the app follows the system appearance (light or dark) and the renderer uses the
+  Lens palette: the default theme's tokens in
+  `vendor/freelens/packages/core/src/features/theme/files/common/freelens.theme.yaml` carry Lens'
+  colours, and `vendor/freelens/oxide/lens-parity.scss` carries the structural differences (the
+  grey current-item pill, table borders and 39px rows, the sidebar's cluster dropdown, the tab
+  shape). `oxide/typography.scss` keeps the 14/12/16 type steps and the per-column minimum widths
+  that stop table headers from being clipped. Change these files, not other vendored sources.
 
 ## 7. Extensions (deferred)
 

@@ -1,11 +1,10 @@
 /**
  * OxideLens interface scale.
  *
- * Upstream sizes everything from an 8px unit: 14px for body text and 12px for
- * secondary text. That reads small on a 1x display, where the interface is not
- * sharpened by a HiDPI backing store, so OxideLens moves the three typographic
- * steps up by one pixel. Layout paddings keep using the 8px unit, so rows and
- * panels keep their proportions while the text becomes easier to read.
+ * The type steps and the table minimums follow Lens: 14px for body text, 12px
+ * for secondary text, and a column that is never narrower than its own header.
+ * The scale is stated here rather than inherited from upstream's `app.scss` so
+ * the numbers sit next to the minimums that depend on them.
  *
  * `html:root` rather than `:root` for the same reason as `fonts.scss`: the
  * upstream `app.scss` declares these tokens with an equal-specificity selector
@@ -14,9 +13,9 @@
  */
 
 html:root {
-  --font-size: 15px;
-  --font-size-small: 13px;
-  --font-size-big: 17px;
+  --font-size: 14px;
+  --font-size-small: 12px;
+  --font-size-big: 16px;
 }
 
 /*
@@ -31,55 +30,55 @@ html:root {
  * sideways instead of destroying the text.
  */
 .Table.Table .TableCell.name {
-  min-width: 180px;
+  min-width: 172px;
 }
 
 .Table.Table .TableCell.namespace {
-  min-width: 101px;
-}
-
-.Table.Table .TableCell.containers {
   min-width: 94px;
 }
 
+.Table.Table .TableCell.containers {
+  min-width: 88px;
+}
+
 .Table.Table .TableCell.ports {
-  min-width: 56px;
+  min-width: 52px;
 }
 
 .Table.Table .TableCell.cpu {
-  min-width: 50px;
+  min-width: 47px;
 }
 
 .Table.Table .TableCell.memory {
-  min-width: 75px;
+  min-width: 70px;
 }
 
 .Table.Table .TableCell.restarts {
-  min-width: 75px;
+  min-width: 70px;
 }
 
 .Table.Table .TableCell.owners {
-  min-width: 112px;
+  min-width: 105px;
 }
 
 .Table.Table .TableCell.age {
-  min-width: 56px;
+  min-width: 52px;
 }
 
 .Table.Table .TableCell.status {
-  min-width: 72px;
+  min-width: 68px;
 }
 
 .Table.Table .TableCell.ip {
-  min-width: 108px;
+  min-width: 101px;
 }
 
 .Table.Table .TableCell.node {
-  min-width: 120px;
+  min-width: 112px;
 }
 
 .Table.Table .TableCell.qos {
-  min-width: 84px;
+  min-width: 78px;
 }
 
 /*
@@ -117,17 +116,17 @@ html [class*="clusterName"] {
  */
 .Nodes .TableHead .TableCell.cpu,
 .Nodes .TableRow .TableCell.cpu {
-  min-width: 72px;
+  min-width: 68px;
 }
 
 .Nodes .TableHead .TableCell.memory,
 .Nodes .TableRow .TableCell.memory {
-  min-width: 112px;
+  min-width: 105px;
 }
 
 .Nodes .TableHead .TableCell.disk,
 .Nodes .TableRow .TableCell.disk {
-  min-width: 64px;
+  min-width: 60px;
 }
 
 /*
@@ -135,23 +134,23 @@ html [class*="clusterName"] {
  * "Updated", "Available"), so the header, not the value, sets the width.
  */
 .Table.Table .TableCell.replicas {
-  min-width: 76px;
-}
-
-.Table.Table .TableCell.ready {
-  min-width: 61px;
-}
-
-.Table.Table .TableCell.desired {
   min-width: 71px;
 }
 
+.Table.Table .TableCell.ready {
+  min-width: 57px;
+}
+
+.Table.Table .TableCell.desired {
+  min-width: 66px;
+}
+
 .Table.Table .TableCell.updated {
-  min-width: 77px;
+  min-width: 72px;
 }
 
 .Table.Table .TableCell.available {
-  min-width: 80px;
+  min-width: 75px;
 }
 
 /*
